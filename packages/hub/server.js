@@ -1,4 +1,5 @@
 import http from "node:http";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ import { createStore } from "./store.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dashboardPath = path.join(__dirname, "dashboard.html");
 const startedAt = Date.now();
+const MAX_MAP_SIZE = 5000;
 
 function escapeHtml(v) {
   return String(v ?? "")
@@ -75,25 +77,79 @@ function parseCookies(req) {
   return out;
 }
 
-function getClientIp(req) {
-  const xf = req.headers["x-forwarded-for"];
-  if (typeof xf === "string" && xf.trim()) return xf.split(",")[0].trim();
-  return req.socket?.remoteAddress || "unknown";
+// X-Forwarded-For yalniz HUB_TRUST_PROXY=1 olanda oxunur ki saxta IP ile limit kecmek olmasin
+function getClientIp(req, trustProxy) {
+  if (trustProxy) {
+    const xf = req.headers["x-forwarded-for"];
+    if (typeof xf === "string" && xf.trim()) {
+      return xf.split(",")[0].trim().slice(0, 80);
+    }
+  }
+  return String(req.socket?.remoteAddress || "unknown").slice(0, 80);
+}
+
+// Yaddas sismemesi ucun vaxti kecmis map qeydlerini temizleyir
+function pruneExpiredMap(map, ttlMs) {
+  const now = Date.now();
+  for (const [k, v] of map.entries()) {
+    const stamp = typeof v === "number" ? v : v.resetAt || v.lockedUntil || 0;
+    if (now - stamp > ttlMs) map.delete(k);
+  }
+  if (map.size > MAX_MAP_SIZE) {
+    const excess = map.size - MAX_MAP_SIZE;
+    let i = 0;
+    for (const k of map.keys()) {
+      map.delete(k);
+      if (++i >= excess) break;
+    }
+  }
+}
+
+// Mutasiya sorgularinda Origin basligi varsa Host ile uygunluğunu yoxlayir (CSRF qoruma)
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // curl / non-browser API client ucun
+  try {
+    const originHost = new URL(origin).host.toLowerCase();
+    const reqHost = String(req.headers.host || "").toLowerCase();
+    return Boolean(reqHost) && originHost === reqHost;
+  } catch {
+    return false;
+  }
 }
 
 export function createHubServer(options = {}) {
+  const isProd = (options.nodeEnv ?? process.env.NODE_ENV) === "production";
   const dataDir = options.dataDir ?? process.env.DATA_DIR ?? "./data";
-  const adminPassword = options.adminPassword ?? process.env.HUB_ADMIN_PASSWORD ?? "admin1234";
+  const trustProxy = options.trustProxy ?? process.env.HUB_TRUST_PROXY === "1";
   const allowLocalHeartbeat =
     options.allowLocalHeartbeat ?? process.env.HUB_ALLOW_LOCAL_HEARTBEAT === "1";
+  const allowPrivateWebhooks = options.allowPrivateWebhooks ?? false;
   const tgToken = options.telegramBotToken ?? process.env.HUB_TELEGRAM_BOT_TOKEN ?? "";
   const tgChatId = options.telegramChatId ?? process.env.HUB_TELEGRAM_CHAT_ID ?? "";
-  const isProd = process.env.NODE_ENV === "production";
+  const maxAlertsPerMinute = Number(options.maxAlertsPerMinute ?? process.env.HUB_MAX_ALERTS_PER_MIN ?? 12);
+  const maxHeartbeatsPerMinute = Number(options.maxHeartbeatsPerMinute ?? 120);
+
+  let adminPassword = options.adminPassword ?? process.env.HUB_ADMIN_PASSWORD ?? "";
+  let generatedDevPassword = null;
+
+  // Production-da zəif ve ya bos default sifre ile server acilmamalidir
+  const storePreviewExists = fs.existsSync(path.join(path.resolve(dataDir), "store.json"));
+  if (!adminPassword && !storePreviewExists) {
+    if (isProd) {
+      throw new Error("HUB_ADMIN_PASSWORD production-da mutleq teyin edilmelidir (en az 8 simvol).");
+    }
+    generatedDevPassword = crypto.randomBytes(9).toString("base64url");
+    adminPassword = generatedDevPassword;
+  } else if (isProd && adminPassword && adminPassword.length < 8) {
+    throw new Error("HUB_ADMIN_PASSWORD en az 8 simvol olmalidir.");
+  }
 
   const store = createStore({
     dataDir,
     privateKeyHexEnv: options.privateKeyHex ?? process.env.HUB_PRIVATE_KEY_HEX,
-    adminPasswordEnv: adminPassword,
+    adminPasswordEnv: adminPassword || undefined,
+    allowPrivateWebhooks,
   });
 
   const envSecret = options.sessionSecret ?? process.env.HUB_SESSION_SECRET ?? "";
@@ -102,10 +158,29 @@ export function createHubServer(options = {}) {
       ? envSecret
       : sha256Hex(`sk_session_v1:${store.masterKey.privateKeyPkcs8Hex}`);
 
-  // 3 sehv giris cehdinden sonra 15 deq blok
   const loginAttempts = new Map();
-  // Eyni host/IP ucun 10 deq icinde tekrar spam olmasin
   const alertCooldown = new Map();
+  const heartbeatRate = new Map();
+  let globalAlertWindow = { count: 0, resetAt: Date.now() + 60_000 };
+
+  const cleanupTimer = setInterval(() => {
+    pruneExpiredMap(loginAttempts, 20 * 60 * 1000);
+    pruneExpiredMap(alertCooldown, 15 * 60 * 1000);
+    pruneExpiredMap(heartbeatRate, 2 * 60 * 1000);
+  }, 5 * 60 * 1000);
+  if (typeof cleanupTimer.unref === "function") cleanupTimer.unref();
+
+  function checkRate(map, key, limit, windowMs) {
+    const now = Date.now();
+    let entry = map.get(key);
+    if (!entry || now >= entry.resetAt) {
+      entry = { count: 0, resetAt: now + windowMs };
+      map.set(key, entry);
+      if (map.size > MAX_MAP_SIZE) pruneExpiredMap(map, windowMs);
+    }
+    entry.count += 1;
+    return entry.count <= limit;
+  }
 
   function isAuthed(req) {
     const auth = req.headers.authorization || "";
@@ -157,16 +232,19 @@ export function createHubServer(options = {}) {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
     const pathname = url.pathname;
     const method = req.method || "GET";
-    const ip = getClientIp(req);
+    const ip = getClientIp(req, trustProxy);
 
     try {
-      // Admin sehifesi (tek fayl HTML)
+      // Admin sehifesi (tek fayl HTML + CSP qorumasi)
       if (method === "GET" && (pathname === "/" || pathname === "/admin")) {
         const html = fs.readFileSync(dashboardPath, "utf8");
         res.writeHead(200, {
           "Content-Type": "text/html; charset=utf-8",
           "X-Frame-Options": "DENY",
           "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "Content-Security-Policy":
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         });
         return res.end(html);
       }
@@ -185,8 +263,12 @@ export function createHubServer(options = {}) {
         return sendJson(res, 200, { ok: true, publicKeyHex: store.masterKey.publicKeyHex });
       }
 
-      // Client heartbeat - yalniz deqiq uygun acarla isleyir, yoxdursa 403
+      // Client heartbeat - rate limit + yalniz deqiq uygun acarla isleyir
       if (method === "POST" && pathname === "/api/heartbeat") {
+        if (!checkRate(heartbeatRate, ip, maxHeartbeatsPerMinute, 60_000)) {
+          return sendJson(res, 429, { allowed: false, status: "RATE_LIMITED", reason: "Cox sorgu gonderildi." });
+        }
+
         const body = await readBody(req);
         const licenseKey = String(body.licenseKey || "").trim();
         const host = normalizeHost(body.host || "");
@@ -216,7 +298,7 @@ export function createHubServer(options = {}) {
           return sendJson(res, 403, {
             allowed: false,
             status: record.status,
-            reason: "Lisenziya merkezden dayandirilib.",
+            reason: record.status === "REVOKED" ? "Lisenziya daimi legv edilib." : "Lisenziya merkezden dayandirilib.",
           });
         }
 
@@ -263,8 +345,17 @@ export function createHubServer(options = {}) {
         });
       }
 
-      // Xeberdarliq endpoint-i (spam limitli)
+      // Xeberdarliq endpoint-i (per-host cooldown + qlobal rate limit)
       if (method === "POST" && pathname === "/api/alert") {
+        const now = Date.now();
+        if (now >= globalAlertWindow.resetAt) {
+          globalAlertWindow = { count: 0, resetAt: now + 60_000 };
+        }
+        globalAlertWindow.count += 1;
+        if (globalAlertWindow.count > maxAlertsPerMinute) {
+          return sendJson(res, 429, { ok: false, error: "Alert limiti dolub." });
+        }
+
         const body = await readBody(req);
         const host = normalizeHost(body.host || "");
         if (["localhost", "127.0.0.1", "::1"].includes(host) && !body.forceLocal) {
@@ -272,10 +363,11 @@ export function createHubServer(options = {}) {
         }
         const coolKey = `${ip}:${host}`;
         const last = alertCooldown.get(coolKey) || 0;
-        if (Date.now() - last < 10 * 60 * 1000) {
+        if (now - last < 10 * 60 * 1000) {
           return sendJson(res, 200, { ok: true, sent: false, skipped: "cooldown" });
         }
-        alertCooldown.set(coolKey, Date.now());
+        alertCooldown.set(coolKey, now);
+        if (alertCooldown.size > MAX_MAP_SIZE) pruneExpiredMap(alertCooldown, 15 * 60 * 1000);
 
         const lic = body.licenseKey ? store.findByExactKey(body.licenseKey) : null;
         if (lic?.webhookUrl) {
@@ -283,6 +375,11 @@ export function createHubServer(options = {}) {
         }
         const out = await sendTelegramAlert({ host, ip, reason: body.reason });
         return sendJson(res, 200, out);
+      }
+
+      // CSRF Origin yoxlamasi (mutasiya eden admin sorgularinda)
+      if (pathname.startsWith("/api/admin/") && !["GET", "HEAD"].includes(method) && !isSameOrigin(req)) {
+        return sendJson(res, 403, { ok: false, error: "Origin uygun gelmir." });
       }
 
       // Admin login / logout
@@ -300,9 +397,12 @@ export function createHubServer(options = {}) {
             attempt.count = 0;
           }
           loginAttempts.set(ip, attempt);
+          if (loginAttempts.size > MAX_MAP_SIZE) pruneExpiredMap(loginAttempts, 20 * 60 * 1000);
+          store.addAudit({ action: "login_failed", ip, detail: "Sehv admin sifre" });
           return sendJson(res, 401, { ok: false, error: "Sifre sehvdir." });
         }
         loginAttempts.delete(ip);
+        store.addAudit({ action: "login_ok", ip, detail: "Admin daxil oldu" });
         const token = createSessionToken(sessionSecret);
         const cookie = `sk_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200${isProd ? "; Secure" : ""}`;
         return sendJson(res, 200, { ok: true, token }, { "Set-Cookie": cookie });
@@ -319,6 +419,17 @@ export function createHubServer(options = {}) {
           return sendJson(res, 401, { ok: false, error: "Giris teleb olunur." });
         }
 
+        if (method === "GET" && pathname === "/api/admin/audit") {
+          return sendJson(res, 200, { ok: true, logs: store.listAuditLogs(100) });
+        }
+
+        if (method === "POST" && pathname === "/api/admin/password") {
+          const body = await readBody(req);
+          const result = store.changeAdminPassword(body.currentPassword, body.newPassword, ip);
+          if (!result.ok) return sendJson(res, 400, result);
+          return sendJson(res, 200, { ok: true });
+        }
+
         if (method === "GET" && pathname === "/api/admin/licenses") {
           return sendJson(res, 200, {
             ok: true,
@@ -330,7 +441,7 @@ export function createHubServer(options = {}) {
 
         if (method === "POST" && pathname === "/api/admin/licenses") {
           const body = await readBody(req);
-          const lic = store.createLicense(body);
+          const lic = store.createLicense({ ...body, ip });
           fireWebhook(lic.webhookUrl, "license.created", { id: lic.id, domain: lic.domain, expiresAt: lic.expiresAt });
           return sendJson(res, 201, { ok: true, license: lic });
         }
@@ -341,7 +452,7 @@ export function createHubServer(options = {}) {
           if (method === "PATCH") {
             const body = await readBody(req);
             if (body.action === "UPDATE") {
-              const result = store.updateLicense(id, body);
+              const result = store.updateLicense(id, body, ip);
               if (!result) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
               fireWebhook(result.license.webhookUrl, "license.updated", {
                 id: result.license.id,
@@ -351,10 +462,16 @@ export function createHubServer(options = {}) {
               });
               return sendJson(res, 200, { ok: true, license: result.license, resigned: result.resigned });
             }
+            if (body.action === "REVOKE") {
+              const revoked = store.revokeLicense(id, ip);
+              if (!revoked) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
+              fireWebhook(revoked.webhookUrl, "license.revoked", { id: revoked.id, domain: revoked.domain, status: "REVOKED" });
+              return sendJson(res, 200, { ok: true, license: revoked });
+            }
             const updated =
               body.action === "EXTEND"
-                ? store.extendLicense(id, body.addDays)
-                : store.toggleStatus(id);
+                ? store.extendLicense(id, body.addDays, ip)
+                : store.toggleStatus(id, ip);
             if (!updated) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
             fireWebhook(updated.webhookUrl, body.action === "EXTEND" ? "license.extended" : "license.status_changed", {
               id: updated.id,
@@ -365,7 +482,7 @@ export function createHubServer(options = {}) {
             return sendJson(res, 200, { ok: true, license: updated });
           }
           if (method === "DELETE") {
-            const deleted = store.deleteLicense(id);
+            const deleted = store.deleteLicense(id, ip);
             if (!deleted) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
             return sendJson(res, 200, { ok: true });
           }
@@ -376,23 +493,34 @@ export function createHubServer(options = {}) {
     } catch (err) {
       if (err?.message === "INVALID_JSON") return sendJson(res, 400, { ok: false, error: "JSON duz deyil." });
       if (err?.message === "BODY_TOO_LARGE") return sendJson(res, 413, { ok: false, error: "Sorqu cox boyukdur." });
-      if (err?.message && (err.message.includes("Webhook") || err.message.includes("Domen") || err.message.includes("icaze"))) {
+      if (
+        err?.message &&
+        (err.message.includes("Webhook") ||
+          err.message.includes("Domen") ||
+          err.message.includes("REVOKED") ||
+          err.message.includes("icaze"))
+      ) {
         return sendJson(res, 400, { ok: false, error: err.message });
       }
       return sendJson(res, 500, { ok: false, error: "Server xetasi." });
     }
   });
 
-  return { server, store };
+  server.on("close", () => clearInterval(cleanupTimer));
+
+  return { server, store, generatedDevPassword };
 }
 
 // Birbasa node packages/hub/server.js kimi cagirilanda ise sal
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4100);
   const host = process.env.HOST || "127.0.0.1";
-  const { server, store } = createHubServer();
+  const { server, store, generatedDevPassword } = createHubServer();
   server.listen(port, host, () => {
     console.log(`Shut Key isleyir: http://${host}:${port}`);
     console.log(`Public Key: ${store.masterKey.publicKeyHex}`);
+    if (generatedDevPassword) {
+      console.log(`Muveqqeti dev sifresi (bir defe gosterilir): ${generatedDevPassword}`);
+    }
   });
 }

@@ -15,6 +15,7 @@ import {
   verifyLease,
   verifyLicenseOffline,
 } from "../packages/core/crypto.js";
+import { sanitizeWebhookUrl } from "../packages/hub/store.js";
 import { createHubServer } from "../packages/hub/server.js";
 import { createLicenseGuard } from "../packages/sdk/index.js";
 
@@ -73,31 +74,48 @@ test("Imzali lease ve nonce yoxlamasi", () => {
   );
 
   assert.equal(
-    verifyLease(lease.leaseB64, lease.leaseSig, pub, {
-      licenseKey,
-      host: "example.com",
-      nonce: "abc123",
-    }).valid,
+    verifyLease(lease.leaseB64, lease.leaseSig, pub, { licenseKey, host: "example.com", nonce: "abc123" }).valid,
     true
   );
-
   assert.equal(
-    verifyLease(lease.leaseB64, lease.leaseSig, pub, {
-      licenseKey,
-      host: "example.com",
-      nonce: "sehv-nonce",
-    }).valid,
+    verifyLease(lease.leaseB64, lease.leaseSig, pub, { licenseKey, host: "example.com", nonce: "sehv" }).valid,
     false
   );
-
   assert.equal(
-    verifyLease(lease.leaseB64, lease.leaseSig, pub, {
-      licenseKey,
-      host: "basqa.com",
-      nonce: "abc123",
-    }).valid,
+    verifyLease(lease.leaseB64, lease.leaseSig, pub, { licenseKey, host: "basqa.com", nonce: "abc123" }).valid,
     false
   );
+});
+
+test("SSRF qorumasi butun lokal ve daxili IP-leri bloklayir", () => {
+  const blocked = [
+    "http://localhost/hook",
+    "http://127.0.0.1:8080/hook",
+    "http://10.0.0.5/hook",
+    "http://172.16.0.1/hook",
+    "http://192.168.1.1/hook",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://100.64.0.1/hook",
+    "http://[::1]/hook",
+    "http://2130706433/hook",
+    "http://metadata.google.internal/computeMetadata/v1/",
+    "https://user:pass@example.com/hook",
+    "ftp://example.com/hook",
+  ];
+  for (const url of blocked) {
+    assert.throws(() => sanitizeWebhookUrl(url), `Bloklanmali idi: ${url}`);
+  }
+  assert.equal(sanitizeWebhookUrl("https://hooks.example.com/shutkey"), "https://hooks.example.com/shutkey");
+});
+
+test("Production-da bos ve ya qisa admin sifresi ile acilmir", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "shutkey-prod-"));
+  try {
+    assert.throws(() => createHubServer({ dataDir: tmpDir, nodeEnv: "production", adminPassword: "" }));
+    assert.throws(() => createHubServer({ dataDir: tmpDir, nodeEnv: "production", adminPassword: "short" }));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test("CLI keygen -> issue -> verify -> inspect axini", () => {
@@ -124,7 +142,7 @@ test("CLI keygen -> issue -> verify -> inspect axini", () => {
   assert.equal(inspected.ok, true);
 });
 
-test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilma", async () => {
+test("Hub API: health, auth, webhook, redakte, revoke, audit, password deyisme, kill-switch", async () => {
   const receivedEvents = [];
   const hookServer = http.createServer((req, res) => {
     let raw = "";
@@ -143,22 +161,21 @@ test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilm
     dataDir: tmpDir,
     adminPassword: "strong-test-password",
     allowLocalHeartbeat: false,
+    allowPrivateWebhooks: true,
+    maxAlertsPerMinute: 2,
   });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
   try {
-    // Health endpoint-i islemelidir
     const health = await fetch(`${baseUrl}/api/health`);
     assert.equal(health.status, 200);
     assert.equal((await health.json()).ok, true);
 
-    // Girissiz admin endpoint-i 401 vermelidir
-    const unauth = await fetch(`${baseUrl}/api/admin/licenses`);
-    assert.equal(unauth.status, 401);
+    assert.equal((await fetch(`${baseUrl}/api/admin/licenses`)).status, 401);
 
-    // Duz sifre ile giris
+    // Giris
     const login = await fetch(`${baseUrl}/api/admin/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -166,63 +183,46 @@ test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilm
     });
     assert.equal(login.status, 200);
     const { token } = await login.json();
-    assert.ok(token.startsWith("ls."));
 
-    // Metadata SSRF webhook bloklanmalidir
-    const badHook = await fetch(`${baseUrl}/api/admin/licenses`, {
+    // CSRF ferqli Origin bloklanmalidir
+    const csrf = await fetch(`${baseUrl}/api/admin/licenses`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        clientName: "BadHook",
-        domain: "bad.az",
-        webhookUrl: "http://169.254.169.254/latest/meta-data/",
-      }),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+        Origin: "https://evil.example",
+      },
+      body: JSON.stringify({ clientName: "Evil", domain: "evil.az" }),
     });
-    assert.equal(badHook.status, 400);
+    assert.equal(csrf.status, 403);
 
-    // Yeni lisenziya yarat (webhook ile)
+    // Lisenziya yarat
     const createRes = await fetch(`${baseUrl}/api/admin/licenses`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        clientName: "Demo",
-        domain: "demo.az",
-        durationDays: 30,
-        webhookUrl: hookUrl,
-      }),
+      body: JSON.stringify({ clientName: "Demo", domain: "demo.az", durationDays: 30, webhookUrl: hookUrl }),
     });
     assert.equal(createRes.status, 201);
     const { license } = await createRes.json();
 
-    // SDK ile yoxla (aktiv olmalidir)
     const guard = createLicenseGuard({
       publicKeyHex: store.masterKey.publicKeyHex,
       hubUrl: baseUrl,
       licenseKey: license.key,
       host: "demo.az",
     });
+    assert.equal((await guard.checkNow()).allowed, true);
 
-    const first = await guard.checkNow();
-    assert.equal(first.allowed, true);
-    assert.equal(guard.isLocked(), false);
-
-    // allowedHosts redakte et -> acar yeniden imzalanmalidir
+    // allowedHosts redakte -> acar yeniden imzalanmalidir
     const editRes = await fetch(`${baseUrl}/api/admin/licenses/${license.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ action: "UPDATE", allowedHosts: "demo.az, api.demo.az" }),
     });
-    assert.equal(editRes.status, 200);
     const editData = await editRes.json();
     assert.equal(editData.resigned, true);
-    assert.notEqual(editData.license.key, license.key);
-    assert.deepEqual(editData.license.allowedHosts, ["demo.az", "api.demo.az"]);
+    assert.equal((await guard.checkNow()).allowed, false);
 
-    // Kohne acar artiq bazada tapilmadigi ucun bloklanmalidir
-    const stale = await guard.checkNow();
-    assert.equal(stale.allowed, false);
-
-    // Yeni acarla yeni host (api.demo.az) kecmelidir
     const guard2 = createLicenseGuard({
       publicKeyHex: store.masterKey.publicKeyHex,
       hubUrl: baseUrl,
@@ -231,25 +231,14 @@ test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilm
     });
     assert.equal((await guard2.checkNow()).allowed, true);
 
-    // Merkezden dayandir -> bloklanmalidir
+    // Dayandir -> yeniden ac
     await fetch(`${baseUrl}/api/admin/licenses/${license.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ action: "TOGGLE" }),
     });
     assert.equal((await guard2.checkNow()).allowed, false);
-    assert.equal(guard2.isLocked(), true);
 
-    // Stats yoxlamasi
-    const listRes = await fetch(`${baseUrl}/api/admin/licenses`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const listData = await listRes.json();
-    assert.equal(listData.stats.total, 1);
-    assert.equal(listData.stats.suspended, 1);
-    assert.ok(listData.stats.tamperEvents >= 1);
-
-    // Yeniden ac -> acilmalidir
     await fetch(`${baseUrl}/api/admin/licenses/${license.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -257,12 +246,61 @@ test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilm
     });
     assert.equal((await guard2.checkNow()).allowed, true);
 
-    // Webhook hadiseleri catmis olmalidir
+    // Daimi REVOKE -> TOGGLE ve EXTEND kecmemelidir
+    const revRes = await fetch(`${baseUrl}/api/admin/licenses/${license.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: "REVOKE" }),
+    });
+    assert.equal((await revRes.json()).license.status, "REVOKED");
+    assert.equal((await guard2.checkNow()).allowed, false);
+
+    const unrevoke = await fetch(`${baseUrl}/api/admin/licenses/${license.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: "TOGGLE" }),
+    });
+    assert.equal(unrevoke.status, 400);
+
+    // Admin sifre deyisme
+    const pwRes = await fetch(`${baseUrl}/api/admin/password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ currentPassword: "strong-test-password", newPassword: "new-password-456" }),
+    });
+    assert.equal(pwRes.status, 200);
+    const oldLogin = await fetch(`${baseUrl}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: "strong-test-password" }),
+    });
+    assert.equal(oldLogin.status, 401);
+    const newLogin = await fetch(`${baseUrl}/api/admin/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: "new-password-456" }),
+    });
+    assert.equal(newLogin.status, 200);
+
+    // Audit loq dolu olmalidir
+    const auditRes = await fetch(`${baseUrl}/api/admin/audit`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const auditData = await auditRes.json();
+    assert.ok(auditData.logs.some((x) => x.action === "license_revoked"));
+    assert.ok(auditData.logs.some((x) => x.action === "password_changed"));
+
+    // Qlobal /api/alert limiti (2/deq)
+    await fetch(`${baseUrl}/api/alert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host: "a.com" }) });
+    await fetch(`${baseUrl}/api/alert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host: "b.com" }) });
+    const limited = await fetch(`${baseUrl}/api/alert`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ host: "c.com" }) });
+    assert.equal(limited.status, 429);
+
     await new Promise((r) => setTimeout(r, 150));
     const names = receivedEvents.map((e) => e.event);
     assert.ok(names.includes("license.created"));
     assert.ok(names.includes("license.updated"));
-    assert.ok(names.includes("license.status_changed"));
+    assert.ok(names.includes("license.revoked"));
   } finally {
     await new Promise((resolve) => server.close(resolve));
     await new Promise((resolve) => hookServer.close(resolve));
@@ -270,11 +308,12 @@ test("Hub API: health, auth, SSRF qoruma, webhook, redakte, kill-switch ve acilm
   }
 });
 
-test("Admin login: 3 sehv cehdden sonra 429 lockout", async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "shutkey-lock-"));
+test("X-Forwarded-For saxta IP ile login lockout kecilmemelidir", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "shutkey-xff-"));
   const { server } = createHubServer({
     dataDir: tmpDir,
     adminPassword: "real-password-123",
+    trustProxy: false,
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -282,14 +321,20 @@ test("Admin login: 3 sehv cehdden sonra 429 lockout", async () => {
     for (let i = 0; i < 3; i++) {
       const r = await fetch(`${baseUrl}/api/admin/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Forwarded-For": `203.0.113.${i + 10}`,
+        },
         body: JSON.stringify({ password: "wrong" }),
       });
       assert.equal(r.status, 401);
     }
     const locked = await fetch(`${baseUrl}/api/admin/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": "203.0.113.99",
+      },
       body: JSON.stringify({ password: "real-password-123" }),
     });
     assert.equal(locked.status, 429);

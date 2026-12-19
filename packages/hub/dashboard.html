@@ -575,6 +575,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>Yeni acar</span>
         </button>
+        <button id="auditBtn" class="btn-ghost" title="Audit loq ve sifre">Loq</button>
         <button id="refreshBtn" class="btn-ghost btn-icon" title="Yenile">
           <svg id="refreshIco" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
@@ -789,10 +790,42 @@
         <label>Qeyd</label>
         <textarea id="editNotes" rows="2"></textarea>
       </div>
-      <div class="row" style="justify-content:flex-end;">
-        <button id="cancelEditBtn" class="btn-ghost">Legv et</button>
-        <button id="saveEditBtn" class="btn-primary">Yadda saxla</button>
+      <div class="row" style="justify-content:space-between;">
+        <button id="revokeBtn" class="btn-danger">Daimi legv et</button>
+        <div class="row">
+          <button id="cancelEditBtn" class="btn-ghost">Legv et</button>
+          <button id="saveEditBtn" class="btn-primary">Yadda saxla</button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Audit & Password Modal -->
+  <div id="auditModal" class="modal-bg">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px; font-weight:600;">Tehlukesizlik ve Loq</h3>
+          <div class="note">Son admin emeliyyatlari ve sifre deyisme.</div>
+        </div>
+        <button id="closeAuditBtn" class="btn-ghost btn-icon" aria-label="Bagla">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border);">
+        <div style="font-size:13px; font-weight:600; margin-bottom:10px;">Admin sifresini deyis</div>
+        <div class="grid-form">
+          <input id="curPw" type="password" placeholder="Hazirki sifre" />
+          <input id="newPw" type="password" placeholder="Yeni sifre (min 8 simvol)" />
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:10px;">
+          <button id="changePwBtn" class="btn-primary btn-sm">Sifreni yenile</button>
+        </div>
+      </div>
+
+      <div style="font-size:13px; font-weight:600; margin-bottom:10px;">Son emeliyyatlar</div>
+      <div id="auditList" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
 
@@ -877,7 +910,10 @@
 
       tbody.innerHTML = filtered.map((l) => {
         const exp = isExpired(l);
-        const statusTag = exp
+        const isRevoked = l.status === "REVOKED";
+        const statusTag = isRevoked
+          ? `<span class="badge badge-off">LEGV</span>`
+          : exp
           ? `<span class="badge badge-warn">BITIB</span>`
           : `<span class="badge ${l.status === "ACTIVE" ? "badge-on" : "badge-off"}">${l.status === "ACTIVE" ? "AKTIV" : "BAGLI"}</span>`;
         const tamperBadge = Number(l.tamperAttempts || 0) > 0
@@ -914,8 +950,8 @@
               <div class="actions">
                 <button class="btn-ghost btn-sm" onclick="copyKeyById('${esc(l.id)}')">Acar</button>
                 <button class="btn-ghost btn-sm" onclick="openEdit('${esc(l.id)}')">Deyis</button>
-                <button class="btn-ghost btn-sm" onclick="toggle('${esc(l.id)}')">${l.status === "ACTIVE" ? "Dayandir" : "Ac"}</button>
-                <button class="btn-ghost btn-sm" onclick="extend('${esc(l.id)}')">+30g</button>
+                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="toggle('${esc(l.id)}')">${l.status === "ACTIVE" ? "Dayandir" : "Ac"}</button>`}
+                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="extend('${esc(l.id)}')">+30g</button>`}
                 <button class="btn-danger btn-sm" onclick="del('${esc(l.id)}')">Sil</button>
               </div>
             </td>
@@ -976,12 +1012,47 @@
       $("editTier").value = lic.tier || "PRO";
       $("editWebhook").value = lic.webhookUrl || "";
       $("editNotes").value = lic.notes || "";
+      $("revokeBtn").classList.toggle("hidden", lic.status === "REVOKED");
       $("editModal").classList.add("open");
     }
 
     function closeEdit() {
       editingId = null;
       $("editModal").classList.remove("open");
+    }
+
+    async function openAudit() {
+      $("auditModal").classList.add("open");
+      const list = $("auditList");
+      list.innerHTML = `<div class="note">Yuklenir...</div>`;
+      const r = await fetch("/api/admin/audit", { credentials: "same-origin" });
+      if (!r.ok) {
+        list.innerHTML = `<div class="note">Loq oxuna bilmedi.</div>`;
+        return;
+      }
+      const d = await r.json();
+      const logs = d.logs || [];
+      if (!logs.length) {
+        list.innerHTML = `<div class="note">Hele qeyd yoxdur.</div>`;
+        return;
+      }
+      list.innerHTML = logs.map((x) => `
+        <div style="display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#0a0b0e; font-size:12px;">
+          <div style="min-width:0;">
+            <strong style="color:#e4e4e7;">${esc(x.action)}</strong>
+            ${x.target ? `<span class="mono"> · ${esc(x.target)}</span>` : ""}
+            <div class="note">${esc(x.detail)}</div>
+          </div>
+          <div class="mono" style="text-align:right; flex-shrink:0;">
+            <div>${esc(x.ip)}</div>
+            <div style="color:var(--subtle);">${esc(relTime(x.at))}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function closeAudit() {
+      $("auditModal").classList.remove("open");
     }
 
     async function toggle(id) {
@@ -1097,6 +1168,43 @@
     $("editModal").onclick = (e) => {
       if (e.target === $("editModal")) closeEdit();
     };
+    $("revokeBtn").onclick = async () => {
+      if (!editingId) return;
+      if (!confirm("Bu acari DAIMI legv etmek isteyirsen? Geri acmaq olmayacaq.")) return;
+      const r = await fetch("/api/admin/licenses/" + editingId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "REVOKE" }),
+      });
+      if (r.ok) {
+        closeEdit();
+        toast("Acar daimi legv edildi.", "ok");
+        load();
+      } else {
+        toast("Legv etmek olmadi.", "err");
+      }
+    };
+    $("auditBtn").onclick = openAudit;
+    $("closeAuditBtn").onclick = closeAudit;
+    $("auditModal").onclick = (e) => {
+      if (e.target === $("auditModal")) closeAudit();
+    };
+    $("changePwBtn").onclick = async () => {
+      const r = await fetch("/api/admin/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: $("curPw").value, newPassword: $("newPw").value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast(d.error || "Sifre deyismedi.", "err");
+        return;
+      }
+      $("curPw").value = "";
+      $("newPw").value = "";
+      toast("Admin sifresi yenilendi.", "ok");
+      openAudit();
+    };
 
     $("saveEditBtn").onclick = async () => {
       if (!editingId) return;
@@ -1137,6 +1245,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeEdit();
+        closeAudit();
         toggleDrawer(false);
       }
     });
