@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="232" viewBox="0 0 1000 232" role="img">
+<title>Pause and resume a license</title>
+<style>
+text{font:600 30px 'Segoe UI',Arial,sans-serif;fill:#f8fafc}.label{font:22px monospace;fill:#a0afbc;letter-spacing:2px}.on{fill:#63f9c6}.off{fill:#ff947e}
+@keyframes switch{0%,29%,80%,100%{opacity:1}31%,78%{opacity:0}}
+@keyframes response{0%,39%,90%,100%{opacity:1}41%,88%{opacity:0}}
+@keyframes dot{from{transform:translateX(0)}to{transform:translateX(158px)}}
+.paused{opacity:0}
+@media (prefers-reduced-motion:no-preference){.control{animation:switch 8s infinite}.server{animation:response 8s infinite}.paused{animation-direction:reverse;animation-timing-function:linear;animation-name:inverse}.packet{animation:dot .8s linear infinite}
+@keyframes inverse{0%,20%,71%,100%{opacity:0}22%,69%{opacity:1}}
+.server.paused{animation-name:late}
+@keyframes late{0%,10%,61%,100%{opacity:0}12%,59%{opacity:1}}}
+</style>
+<rect width="1000" height="232" rx="22" fill="#090d12"/>
+<path d="M420 116H580" stroke="#3d575b" stroke-width="3" stroke-dasharray="6 7"/><circle class="packet" cx="421" cy="116" r="6" fill="#7cffd3"/>
+<g transform="translate(24 24)"><rect width="396" height="184" rx="17" fill="#121921" stroke="#2b3642"/><text x="28" y="44" class="label">SHUT KEY</text><text x="28" y="91">Studio license</text>
+<g class="control ">
+<text x="28" y="148" class="on">Active</text>
+<rect x="282" y="113" width="82" height="44" rx="22" fill="#53eaba"/><circle cx="341" cy="135" r="17" fill="#062720"/></g><g class="control paused">
+<text x="28" y="148" class="off">Paused</text>
+<rect x="282" y="113" width="82" height="44" rx="22" fill="#445262"/><circle cx="305" cy="135" r="17" fill="white"/></g></g><g transform="translate(580 24)"><rect width="396" height="184" rx="17" fill="#121921" stroke="#2b3642"/><text x="28" y="44" class="label">GET /api/orders</text><text x="28" y="91">studio.example</text>
+<g class="server ">
+<text x="28" y="148" class="on">200 · OK</text>
+</g><g class="server paused">
+<text x="28" y="148" class="off">503 · Locked</text>
+</g></g></svg>
