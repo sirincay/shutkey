@@ -112,7 +112,7 @@ Müştərinin adını, icazəli domenləri və ya paketi dəyişdikdə, eləcə 
 
 ## Əlavə imkanlar
 
-- [CLI əmrləri](./README.md#cli-reference) ilə açar cütü yarat, lisenziya ver və imzanı internet bağlantısı olmadan yoxla.
+- [CLI əmrləri](./README.md#cli-reference) ilə açar cütü yarat, lisenziya ver, imzanı internet bağlantısı olmadan yoxla və `pack` ilə layihəni SDK daxil olmaqla təhvilə hazırla (`.env`, `.git`, `node_modules` avtomatik ötürülür, `--minify` və `--strong` dəstəklənir).
 - [Mühit dəyişənləri](./README.md#environment-variables) ilə Telegram bildirişlərini və sorğu limitlərini tənzimlə. Hər lisenziya üçün ayrıca webhook təyin edə bilərsən.
 - [SDK](./packages/sdk/index.js) və [Hub](./packages/hub/server.js) kodunda yoxlamanın necə aparıldığına bax.
 

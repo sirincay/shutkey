@@ -118,6 +118,12 @@ node packages/cli/cli.js verify --public <pub_hex> --key LIC....
 
 # Inspect decoded payload without verifying
 node packages/cli/cli.js inspect LIC....
+
+# Package a project for delivery with SDK attached (.env/.git/node_modules skipped)
+node packages/cli/cli.js pack --src ./my-app --out ./dist-client --minify
+
+# Optional stronger obfuscation (uses npx javascript-obfuscator)
+node packages/cli/cli.js pack --src ./my-app --out ./dist-client --minify --strong
 ```
 
 </details>
