@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="shutkey banner" width="100%" />
+<img src="./assets/banner.svg" alt="Shut Key banner" width="100%" />
 
 <br /><br />
 
@@ -26,7 +26,7 @@
 ## Architecture
 
 <p align="center">
-  <img src="./assets/architecture.svg" alt="shutkey architecture flow" width="100%" />
+  <img src="./assets/architecture.svg" alt="Shut Key architecture flow" width="100%" />
 </p>
 
 ## Core Capabilities
@@ -36,12 +36,13 @@
 | <img src="./assets/icon-ed25519.svg" width="24" alt="" /> | **Asymmetric Ed25519 Only** | Clients embed only the 64-hex public key. Private keys stay exclusively on your Hub. Legacy symmetric HMAC fallbacks are rejected. |
 | <img src="./assets/icon-lease.svg" width="24" alt="" /> | **Fail-Closed Signed Leases** | Every heartbeat returns a 6-hour Ed25519-signed lease bound to `keyHash`, `host`, and random `nonce`. Explicit Hub rejections wipe cached leases immediately. |
 | <img src="./assets/icon-killswitch.svg" width="24" alt="" /> | **Adaptive Kill-Switch** | Polls every **2 min** while active and accelerates to **15 sec** while locked so reactivated clients recover almost instantly. |
-| <img src="./assets/icon-alert.svg" width="24" alt="" /> | **Telegram & Webhooks** | Sends HTML-escaped Telegram alerts with 10-minute cooldowns and SSRF-safe per-license webhook events (`created`, `updated`, `status_changed`, `extended`, `alert`). |
+| <img src="./assets/icon-alert.svg" width="24" alt="" /> | **Telegram & Webhooks** | Sends HTML-escaped Telegram alerts with 10-minute cooldowns, global rate limit (`HUB_MAX_ALERTS_PER_MIN`), and SSRF-safe per-license webhook events. |
 
 ### Additional Highlights
-- **Zero runtime dependencies** — uses pure built-in Node.js (`node:http`, `node:crypto`, `node:fs`, `node:test`).
-- **Hardened Admin Dashboard** — single-file matte-dark UI with stats cards, live search/filters, inline host/webhook editor, tamper counter badges, `scrypt` hashed passwords, `HttpOnly` sessions, and 3-attempt login lockout (15 min).
-- **Atomic Persistence** — writes JSON via temp file + atomic `renameSync` to avoid corrupting state on crashes.
+- **Zero runtime dependencies** — uses pure built-in Node.js (`node:http`, `node:crypto`, `node:net`, `node:fs`, `node:test`).
+- **Hardened Admin Dashboard** — matte-dark UI with stats cards, live search/filters, collapsible create drawer, inline host/webhook editor, permanent `REVOKE`, `Loq` audit modal, in-app password rotation, `scrypt` hashed passwords, `HttpOnly` sessions, and 3-attempt login lockout (15 min).
+- **Proxy-Safe & CSRF-Hardened** — `X-Forwarded-For` ignored unless `HUB_TRUST_PROXY=1`, strict `Origin` checks on mutating admin routes, `Content-Security-Policy`, and bounded in-memory rate-limit maps.
+- **No Weak Production Default** — refuses to start in `NODE_ENV=production` without an explicit `HUB_ADMIN_PASSWORD` (`>= 8` chars).
 - **Container Ready** — ships with `Dockerfile` + `/api/health` healthcheck and `docker-compose.yml`.
 
 ---
@@ -126,7 +127,7 @@ node packages/cli/cli.js inspect LIC....
 
 ## Thin Proxy Shell (IP Protection Pattern)
 
-For maximum protection of proprietary business logic, **never ship your core server code** to untrusted hosts. Run your backend on your own server and give clients only `examples/client-shell/server.js`, which enforces licensing and forwards `/api/*` requests upstream when active.
+For maximum protection of proprietary business logic, **never ship your core server code** to untrusted hosts. Run your backend on your own server and give clients only `examples/client-shell/server.js`, which enforces licensing and forwards `/api/*` requests (including `cookie`, `set-cookie`, `authorization`, `idempotency-key`, `x-api-key`) upstream when active.
 
 ---
 
@@ -136,16 +137,35 @@ For maximum protection of proprietary business logic, **never ship your core ser
 | :--- | :--- | :---: | :--- |
 | `GET` | `/api/health` | Public | Healthcheck (`ok`, `uptimeSec`) for Docker / monitors |
 | `GET` | `/api/public-key` | Public | Returns Hub Ed25519 public key (64 hex) |
-| `POST` | `/api/heartbeat` | Key | Exact-match validation; returns signed 6h lease (`leaseB64`, `leaseSig`) |
-| `POST` | `/api/alert` | Public | Rate-limited Telegram & per-license webhook alert |
+| `POST` | `/api/heartbeat` | Key | Exact-match validation + rate limit; returns signed 6h lease (`leaseB64`, `leaseSig`) |
+| `POST` | `/api/alert` | Public | Cooldown + global rate-limited Telegram & per-license webhook alert |
 | `POST` | `/api/admin/login` | Public | `scrypt` password check; sets `HttpOnly` `sk_session` cookie (3 tries → 15m lock) |
 | `POST` | `/api/admin/logout` | Public | Clears admin session cookie |
+| `GET` | `/api/admin/audit` | Admin | Lists recent admin audit events (last 100) |
+| `POST` | `/api/admin/password` | Admin | Changes admin password (`currentPassword`, `newPassword`) |
 | `GET` | `/api/admin/licenses` | Admin | Lists licenses, `publicKeyHex`, and summary `stats` |
 | `POST` | `/api/admin/licenses` | Admin | Creates and signs a new license |
-| `PATCH` | `/api/admin/licenses/:id` | Admin | `TOGGLE` status, `EXTEND` (+days), or `UPDATE` (`clientName`, `allowedHosts`, `tier`, `webhookUrl`, `notes`) |
-| `DELETE` | `/api/admin/licenses/:id` | Admin | Permanently revokes and deletes a license |
+| `PATCH` | `/api/admin/licenses/:id` | Admin | `TOGGLE`, `EXTEND` (+days), `REVOKE` (permanent), or `UPDATE` (`clientName`, `allowedHosts`, `tier`, `webhookUrl`, `notes`) |
+| `DELETE` | `/api/admin/licenses/:id` | Admin | Permanently deletes a license |
 
 > Note: Editing `clientName`, `allowedHosts`, `tier`, or extending duration **re-signs** the license with Ed25519. Update the client's `LICENSE_KEY` environment variable after any change that re-signs the key.
+
+---
+
+## Environment Variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `PORT` / `HOST` | `4100` / `127.0.0.1` | Hub bind port and address |
+| `DATA_DIR` | `./data` | Storage directory for `master_key.json` and `store.json` |
+| `HUB_ADMIN_PASSWORD` | *(required in prod)* | Admin login password (minimum 8 chars) |
+| `HUB_SESSION_SECRET` | *(derived)* | Optional HMAC session secret (`>= 16` chars) |
+| `HUB_PRIVATE_KEY_HEX` | *(auto-generated)* | Optional Ed25519 PKCS#8 private key in hex |
+| `HUB_TELEGRAM_BOT_TOKEN` | `""` | Optional Telegram bot token for alerts |
+| `HUB_TELEGRAM_CHAT_ID` | `""` | Optional Telegram chat/channel ID |
+| `HUB_TRUST_PROXY` | `0` | Set `1` **only** behind a trusted reverse proxy (Nginx/Caddy/Cloudflare) |
+| `HUB_ALLOW_LOCAL_HEARTBEAT` | `0` | Set `1` to globally allow `localhost`/`127.0.0.1` in heartbeats |
+| `HUB_MAX_ALERTS_PER_MIN` | `12` | Global `/api/alert` rate cap per minute |
 
 ---
 
@@ -159,9 +179,9 @@ shutkey/
 │   │   ├── crypto.js         # Ed25519, lease, scrypt & session token helpers
 │   │   └── lockdown.js       # Configurable dark HTTP 503 screen
 │   ├── hub/
-│   │   ├── store.js          # Atomic JSON persistence, stats & SSRF checks
-│   │   ├── server.js         # Pure node:http Hub API & webhook dispatcher
-│   │   └── dashboard.html    # Single-file matte-dark Admin UI
+│   │   ├── store.js          # Cached atomic store, audit log, stats & SSRF guard
+│   │   ├── server.js         # Hardened node:http Hub API & webhook dispatcher
+│   │   └── dashboard.html    # Matte-dark Admin UI (drawer, edit, revoke, audit)
 │   ├── sdk/
 │   │   └── index.js          # Client SDK + adaptive heartbeat + Express middleware
 │   └── cli/
@@ -169,9 +189,9 @@ shutkey/
 ├── examples/
 │   └── client-shell/         # Variant A thin proxy shell
 ├── skills/
-│   └── shutkey/          # AI agent integration guide (SKILL.md)
+│   └── shutkey/              # AI agent integration guide (SKILL.md)
 ├── test/
-│   └── shutkey.test.js   # Unit, CLI & end-to-end HTTP tests
+│   └── shutkey.test.js       # Unit, CLI, SSRF, XFF, CSRF & end-to-end HTTP tests
 ├── .github/workflows/        # GitHub Actions CI (Node 20 & 22)
 ├── Dockerfile
 ├── docker-compose.yml
@@ -185,7 +205,7 @@ shutkey/
 npm test
 ```
 
-Covers Ed25519 signing/tampering, expiry, legacy HMAC rejection, signed lease & nonce verification, CLI end-to-end flow, Hub `/api/health`, auth & 3-try lockout, webhook SSRF rejection, `allowedHosts` re-signing, per-license webhooks, stats, kill-switch lockdown, and recovery.
+Runs **7 test suites** covering Ed25519 signing/tampering, expiry, legacy HMAC rejection, lease/nonce verification, full SSRF IP matrix, production password enforcement, CLI end-to-end flow, CSRF origin check, `allowedHosts` re-signing, webhooks, permanent `REVOKE`, in-app password rotation, audit log, global alert limit, and `X-Forwarded-For` spoofing protection.
 
 ## License
 
