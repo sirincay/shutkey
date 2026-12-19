@@ -379,14 +379,14 @@ export function createHubServer(options = {}) {
 
       // CSRF Origin yoxlamasi (mutasiya eden admin sorgularinda)
       if (pathname.startsWith("/api/admin/") && !["GET", "HEAD"].includes(method) && !isSameOrigin(req)) {
-        return sendJson(res, 403, { ok: false, error: "Origin uygun gelmir." });
+        return sendJson(res, 403, { ok: false, error: "Sorğu mənbəyi uyğun gəlmir." });
       }
 
       // Admin login / logout
       if (method === "POST" && pathname === "/api/admin/login") {
         const attempt = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
         if (Date.now() < attempt.lockedUntil) {
-          return sendJson(res, 429, { ok: false, error: "Cox sehv cehd. 15 deqiqe gozle." });
+          return sendJson(res, 429, { ok: false, error: "Çox sayda yanlış cəhd. 15 dəqiqə gözləyin." });
         }
         const body = await readBody(req);
         const storedHash = store.getAdminPasswordHash();
@@ -398,11 +398,11 @@ export function createHubServer(options = {}) {
           }
           loginAttempts.set(ip, attempt);
           if (loginAttempts.size > MAX_MAP_SIZE) pruneExpiredMap(loginAttempts, 20 * 60 * 1000);
-          store.addAudit({ action: "login_failed", ip, detail: "Sehv admin sifre" });
-          return sendJson(res, 401, { ok: false, error: "Sifre sehvdir." });
+          store.addAudit({ action: "login_failed", ip, detail: "Yanlış idarəçi şifrəsi" });
+          return sendJson(res, 401, { ok: false, error: "Şifrə yanlışdır." });
         }
         loginAttempts.delete(ip);
-        store.addAudit({ action: "login_ok", ip, detail: "Admin daxil oldu" });
+        store.addAudit({ action: "login_ok", ip, detail: "İdarəçi daxil oldu" });
         const token = createSessionToken(sessionSecret);
         const cookie = `sk_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200${isProd ? "; Secure" : ""}`;
         return sendJson(res, 200, { ok: true, token }, { "Set-Cookie": cookie });
@@ -416,7 +416,7 @@ export function createHubServer(options = {}) {
       // Burdan asagi butun /api/admin/* sorgulari sessiya teleb edir
       if (pathname.startsWith("/api/admin/")) {
         if (!isAuthed(req)) {
-          return sendJson(res, 401, { ok: false, error: "Giris teleb olunur." });
+          return sendJson(res, 401, { ok: false, error: "Giriş tələb olunur." });
         }
 
         if (method === "GET" && pathname === "/api/admin/audit") {
@@ -453,7 +453,7 @@ export function createHubServer(options = {}) {
             const body = await readBody(req);
             if (body.action === "UPDATE") {
               const result = store.updateLicense(id, body, ip);
-              if (!result) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
+              if (!result) return sendJson(res, 404, { ok: false, error: "Tapılmadı." });
               fireWebhook(result.license.webhookUrl, "license.updated", {
                 id: result.license.id,
                 domain: result.license.domain,
@@ -464,7 +464,7 @@ export function createHubServer(options = {}) {
             }
             if (body.action === "REVOKE") {
               const revoked = store.revokeLicense(id, ip);
-              if (!revoked) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
+              if (!revoked) return sendJson(res, 404, { ok: false, error: "Tapılmadı." });
               fireWebhook(revoked.webhookUrl, "license.revoked", { id: revoked.id, domain: revoked.domain, status: "REVOKED" });
               return sendJson(res, 200, { ok: true, license: revoked });
             }
@@ -472,7 +472,7 @@ export function createHubServer(options = {}) {
               body.action === "EXTEND"
                 ? store.extendLicense(id, body.addDays, ip)
                 : store.toggleStatus(id, ip);
-            if (!updated) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
+            if (!updated) return sendJson(res, 404, { ok: false, error: "Tapılmadı." });
             fireWebhook(updated.webhookUrl, body.action === "EXTEND" ? "license.extended" : "license.status_changed", {
               id: updated.id,
               domain: updated.domain,
@@ -483,7 +483,7 @@ export function createHubServer(options = {}) {
           }
           if (method === "DELETE") {
             const deleted = store.deleteLicense(id, ip);
-            if (!deleted) return sendJson(res, 404, { ok: false, error: "Tapilmadi." });
+            if (!deleted) return sendJson(res, 404, { ok: false, error: "Tapılmadı." });
             return sendJson(res, 200, { ok: true });
           }
         }
@@ -491,18 +491,20 @@ export function createHubServer(options = {}) {
 
       return sendJson(res, 404, { ok: false, error: "Not found" });
     } catch (err) {
-      if (err?.message === "INVALID_JSON") return sendJson(res, 400, { ok: false, error: "JSON duz deyil." });
-      if (err?.message === "BODY_TOO_LARGE") return sendJson(res, 413, { ok: false, error: "Sorqu cox boyukdur." });
+      if (err?.message === "INVALID_JSON") return sendJson(res, 400, { ok: false, error: "JSON formatı düzgün deyil." });
+      if (err?.message === "BODY_TOO_LARGE") return sendJson(res, 413, { ok: false, error: "Sorğu həcmi çox böyükdür." });
       if (
         err?.message &&
         (err.message.includes("Webhook") ||
           err.message.includes("Domen") ||
           err.message.includes("REVOKED") ||
-          err.message.includes("icaze"))
+          err.message.includes("Ləğv") ||
+          err.message.includes("icaze") ||
+          err.message.includes("icazə"))
       ) {
         return sendJson(res, 400, { ok: false, error: err.message });
       }
-      return sendJson(res, 500, { ok: false, error: "Server xetasi." });
+      return sendJson(res, 500, { ok: false, error: "Server xətası." });
     }
   });
 

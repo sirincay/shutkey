@@ -93,16 +93,16 @@ export function sanitizeWebhookUrl(raw, { allowPrivate = false } = {}) {
   try {
     parsed = new URL(input);
   } catch {
-    throw new Error("Webhook URL formati duzgun deyil.");
+    throw new Error("Webhook URL formatı düzgün deyil.");
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new Error("Webhook yalniz http:// ve ya https:// ola biler.");
+    throw new Error("Webhook yalnız http:// və ya https:// ola bilər.");
   }
   if (parsed.username || parsed.password) {
-    throw new Error("Webhook URL icinde istifadeci/sifre ola bilmez.");
+    throw new Error("Webhook URL daxilində istifadəçi adı/şifrə ola bilməz.");
   }
   if (!allowPrivate && isPrivateOrLocalHost(parsed.hostname)) {
-    throw new Error("Webhook daxili ve ya lokal IP unvanina yoneldile bilmez.");
+    throw new Error("Webhook daxili və ya lokal IP ünvanına yönəldilə bilməz.");
   }
   return parsed.toString();
 }
@@ -253,16 +253,16 @@ export function createStore({
   function changeAdminPassword(currentPassword, newPassword, ip = "unknown") {
     const state = load();
     if (!state.adminPasswordHash || !verifyPassword(currentPassword, state.adminPasswordHash)) {
-      addAudit({ action: "password_change_failed", ip, detail: "Kohne sifre sehvdir" });
-      return { ok: false, error: "Hazirki sifre sehvdir." };
+      addAudit({ action: "password_change_failed", ip, detail: "Köhnə şifrə yanlışdır" });
+      return { ok: false, error: "Hazırkı şifrə yanlışdır." };
     }
     const next = String(newPassword || "");
     if (next.length < 8) {
-      return { ok: false, error: "Yeni sifre en az 8 simvol olmalidir." };
+      return { ok: false, error: "Yeni şifrə ən azı 8 simvol olmalıdır." };
     }
     state.adminPasswordHash = hashPassword(next);
     save();
-    addAudit({ action: "password_changed", ip, detail: "Admin sifresi yenilendi" });
+    addAudit({ action: "password_changed", ip, detail: "İdarəçi şifrəsi yeniləndi" });
     return { ok: true };
   }
 
@@ -277,7 +277,7 @@ export function createStore({
     ip = "unknown",
   }) {
     const cleanDomain = normalizeHost(domain);
-    if (!cleanDomain) throw new Error("Domen bos ola bilmez.");
+    if (!cleanDomain) throw new Error("Domen boş ola bilməz.");
 
     const hosts = parseHostsList(cleanDomain, allowedHosts);
     const cleanWebhook = sanitizeWebhookUrl(webhookUrl, { allowPrivate: allowPrivateWebhooks });
@@ -368,7 +368,7 @@ export function createStore({
       action: "license_updated",
       target: lic.domain,
       ip,
-      detail: shouldResign ? "Yenilendi ve yeniden imzalandi" : "Melumat yenilendi",
+      detail: shouldResign ? "Yeniləndi və yenidən imzalandı" : "Məlumat yeniləndi",
     });
     return { license: lic, resigned: shouldResign };
   }
@@ -379,7 +379,7 @@ export function createStore({
     if (!lic) return null;
     // REVOKED edilmis acari tesadufen geri acmaq olmaz
     if (lic.status === "REVOKED") {
-      throw new Error("REVOKED acar yeniden acila bilmez.");
+      throw new Error("Ləğv edilmiş açar yenidən aktivləşdirilə bilməz.");
     }
     lic.status = lic.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
     save();
@@ -394,7 +394,7 @@ export function createStore({
     lic.status = "REVOKED";
     lic.revokedAt = new Date().toISOString();
     save();
-    addAudit({ action: "license_revoked", target: lic.domain, ip, detail: "Daimi legv edildi" });
+    addAudit({ action: "license_revoked", target: lic.domain, ip, detail: "Daimi ləğv edildi" });
     return lic;
   }
 
@@ -403,7 +403,7 @@ export function createStore({
     const lic = state.licenses.find((l) => l.id === id);
     if (!lic) return null;
     if (lic.status === "REVOKED") {
-      throw new Error("REVOKED acarin muddeti uzadila bilmez.");
+      throw new Error("Ləğv edilmiş açarın müddəti uzadıla bilməz.");
     }
     const baseMs = Math.max(Date.now(), Date.parse(lic.expiresAt) || Date.now());
     const newExp = new Date(baseMs + Math.max(1, Number(addDays) || 30) * 86_400_000).toISOString();
@@ -412,7 +412,7 @@ export function createStore({
     lic.keyHashPrefix = sha256Hex(lic.key).slice(0, 16);
     lic.issuedAt = new Date().toISOString();
     save();
-    addAudit({ action: "license_extended", target: lic.domain, ip, detail: `+${Math.max(1, Number(addDays) || 30)} gun` });
+    addAudit({ action: "license_extended", target: lic.domain, ip, detail: `+${Math.max(1, Number(addDays) || 30)} gün` });
     return lic;
   }
 

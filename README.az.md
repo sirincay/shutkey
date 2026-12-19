@@ -23,7 +23,7 @@
 
 Domenə görə müştərini tap, son yoxlama vaxtına və yaxın 14 gündə müddəti bitəcək lisenziyalara bax. Dəyişiklikləri əməliyyat jurnalından izlə.
 
-[![Nümunə müştərilərlə idarəetmə paneli. Böyütmək üçün kliklə.](./assets/dashboard.png)](./assets/dashboard.png)
+[![Nümunə müştərilərlə idarəetmə paneli. Böyütmək üçün kliklə.](./assets/dashboard-az.png)](./assets/dashboard-az.png)
 
 ## Lisenziyanı dayandıranda nə baş verir?
 

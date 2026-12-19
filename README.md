@@ -23,7 +23,7 @@
 
 Find a customer by domain, check the last heartbeat and see which licenses expire in the next 14 days. Open the audit log to trace a change.
 
-[![Shut Key dashboard with sample customers. Click to enlarge.](./assets/dashboard.png)](./assets/dashboard.png)
+[![Shut Key dashboard with sample customers. Click to enlarge.](./assets/dashboard-en.png)](./assets/dashboard-en.png)
 
 ## What happens when you pause a license?
 
@@ -60,7 +60,7 @@ Set a unique, strong `HUB_ADMIN_PASSWORD` in `.env`, then start the Hub.
 node --env-file=.env packages/hub/server.js
 ```
 
-Open the [dashboard](http://127.0.0.1:4100), sign in and copy the public key. Select **Yeni açar**, enter the customer domain and save the issued license in the customer app’s server environment.
+Open the [dashboard](http://127.0.0.1:4100), sign in and copy the public key. Select **New key**, enter the customer domain and save the issued license in the customer app’s server environment.
 
 **Docker Compose** — For Docker, set `HOST=0.0.0.0` and `DATA_DIR=/data` in `.env` before running `docker compose up -d`. Compose publishes port 4100 on all interfaces. Restrict access and use HTTPS. Keep `.env` and `data/` private and back up the signing key.
 
@@ -175,7 +175,7 @@ shutkey/
 │   ├── hub/
 │   │   ├── store.js          # Cached atomic store, audit log, stats & SSRF guard
 │   │   ├── server.js         # Hardened node:http Hub API & webhook dispatcher
-│   │   └── dashboard.html    # Matte-dark Admin UI (drawer, edit, revoke, audit)
+│   │   └── dashboard.html    # Matte-dark EN/AZ Admin UI (drawer, edit, revoke, audit)
 │   ├── sdk/
 │   │   └── index.js          # Client SDK + adaptive heartbeat + Express middleware
 │   └── cli/

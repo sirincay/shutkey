@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="az">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,7 +43,6 @@
       line-height: 1.45;
     }
 
-    /* Custom subtle scrollbar */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
@@ -86,6 +85,7 @@
       display: flex;
       align-items: center;
       gap: 11px;
+      min-width: 0;
     }
     .brand-mark {
       width: 34px;
@@ -97,9 +97,48 @@
       display: grid;
       place-items: center;
       color: var(--text);
+      flex-shrink: 0;
     }
     .brand-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
     .brand-sub { font-size: 12px; color: var(--subtle); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    /* Language Switcher */
+    .lang-switch {
+      display: inline-flex;
+      background: #0a0b0e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      height: 34px;
+      align-items: center;
+    }
+    .lang-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      height: 28px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .lang-btn:hover { color: var(--text); }
+    .lang-btn.active {
+      background: var(--surface-3);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
 
     .wrap { max-width: 1140px; margin: 0 auto; }
 
@@ -436,6 +475,7 @@
       font-weight: 600;
       letter-spacing: 0.04em;
       border: 1px solid transparent;
+      white-space: nowrap;
     }
     .badge-on { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
     .badge-off { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
@@ -467,7 +507,7 @@
       margin-bottom: 4px;
     }
     .empty-title { font-size: 15px; font-weight: 600; color: var(--text); }
-    .empty-desc { font-size: 13px; color: var(--subtle); max-width: 300px; }
+    .empty-desc { font-size: 13px; color: var(--subtle); max-width: 340px; }
 
     /* Modal */
     .modal-bg {
@@ -537,7 +577,6 @@
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .err-text { font-size: 12.5px; color: #fca5a5; margin-top: 10px; min-height: 18px; }
 
-    /* Spinning icon helper */
     .spin { animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -566,22 +605,29 @@
         </div>
         <div>
           <div class="brand-title">Shut Key</div>
-          <div class="brand-sub">Ed25519 lisenziya ve canli nezaret</div>
+          <div class="brand-sub" data-i18n="brandSub">Ed25519 licensing and live control</div>
         </div>
       </div>
 
-      <div id="topActions" class="row hidden">
-        <button id="toggleCreateBtn" class="btn-primary">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Yeni acar</span>
-        </button>
-        <button id="auditBtn" class="btn-ghost" title="Audit loq ve sifre">Loq</button>
-        <button id="refreshBtn" class="btn-ghost btn-icon" title="Yenile">
-          <svg id="refreshIco" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
-          </svg>
-        </button>
-        <button id="logoutBtn" class="btn-ghost">Cixis</button>
+      <div class="topbar-right">
+        <div id="topActions" class="row hidden">
+          <button id="toggleCreateBtn" class="btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-i18n="newKey">New key</span>
+          </button>
+          <button id="auditBtn" class="btn-ghost" data-i18n="auditBtn" data-i18n-title="auditBtnTitle">Audit log</button>
+          <button id="refreshBtn" class="btn-ghost btn-icon" data-i18n-title="refreshTitle">
+            <svg id="refreshIco" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+            </svg>
+          </button>
+          <button id="logoutBtn" class="btn-ghost" data-i18n="logout">Sign out</button>
+        </div>
+
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="az">AZ</button>
+        </div>
       </div>
     </div>
   </header>
@@ -595,18 +641,18 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </div>
-        <h1 class="login-title">Admin giris</h1>
-        <p class="login-desc">Lisenziyalari idare etmek ucun sifreni yaz.</p>
+        <h1 class="login-title" data-i18n="loginTitle">Admin sign in</h1>
+        <p class="login-desc" data-i18n="loginDesc">Enter your password to manage licenses.</p>
         <form id="loginForm">
           <div class="pw-wrap" style="margin-bottom: 12px;">
-            <input id="pw" type="password" placeholder="Admin sifre" autocomplete="current-password" style="padding-right: 40px;" />
-            <button type="button" id="pwToggle" class="pw-toggle" title="Goster / gizlet">
+            <input id="pw" type="password" data-i18n-ph="loginPlaceholder" placeholder="Admin password" autocomplete="current-password" style="padding-right: 40px;" />
+            <button type="button" id="pwToggle" class="pw-toggle" data-i18n-title="togglePw">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
               </svg>
             </button>
           </div>
-          <button id="loginBtn" type="submit" class="btn-primary" style="width:100%; height:40px;">Daxil ol</button>
+          <button id="loginBtn" type="submit" class="btn-primary" style="width:100%; height:40px;" data-i18n="signIn">Sign in</button>
           <div id="loginMsg" class="err-text"></div>
         </form>
       </div>
@@ -618,7 +664,7 @@
       <div class="stats">
         <div class="stat">
           <div class="stat-top">
-            <span class="stat-label">Cemi lisenziya</span>
+            <span class="stat-label" data-i18n="statTotal">Total licenses</span>
             <span class="stat-ico">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M15 8l3 3"/></svg>
             </span>
@@ -628,7 +674,7 @@
 
         <div class="stat">
           <div class="stat-top">
-            <span class="stat-label">Aktiv</span>
+            <span class="stat-label" data-i18n="statActive">Active</span>
             <span class="stat-ico" style="color:var(--green)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </span>
@@ -638,7 +684,7 @@
 
         <div class="stat">
           <div class="stat-top">
-            <span class="stat-label">Dayandirilib</span>
+            <span class="stat-label" data-i18n="statPaused">Paused</span>
             <span class="stat-ico" style="color:var(--red)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
             </span>
@@ -648,7 +694,7 @@
 
         <div class="stat">
           <div class="stat-top">
-            <span class="stat-label">14 gune bitir</span>
+            <span class="stat-label" data-i18n="statSoon">Expiring in 14d</span>
             <span class="stat-ico" style="color:var(--amber)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
             </span>
@@ -660,12 +706,12 @@
       <!-- Public Key Strip -->
       <div class="card key-bar">
         <div style="min-width: 0; flex: 1;">
-          <div class="key-meta">Public Key · Musteri SDK ucun</div>
+          <div class="key-meta" data-i18n="pubKeyMeta">Public Key · For Client SDK</div>
           <code id="pubKey" class="key-code">-</code>
         </div>
         <button id="copyPubBtn" class="btn-ghost btn-sm">
           <svg id="copyPubIco" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span id="copyPubText">Kopyala</span>
+          <span id="copyPubText" data-i18n="copy">Copy</span>
         </button>
       </div>
 
@@ -675,44 +721,44 @@
           <div class="card card-pad" style="margin-bottom:0;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
               <div>
-                <div style="font-size:15px; font-weight:600;">Yeni lisenziya acari yarat</div>
-                <div class="note">Ed25519 ile imzalanib bazaya yazilacaq.</div>
+                <div style="font-size:15px; font-weight:600;" data-i18n="createTitle">Create new license key</div>
+                <div class="note" data-i18n="createSub">Signed with Ed25519 and saved to the store.</div>
               </div>
-              <button id="closeCreateBtn" class="btn-ghost btn-sm">Bagla</button>
+              <button id="closeCreateBtn" class="btn-ghost btn-sm" data-i18n="close">Close</button>
             </div>
             <div class="grid-form">
               <div class="field">
-                <label>Musteri / layihe adi</label>
-                <input id="clientName" placeholder="Mes: Demo Shop" />
+                <label data-i18n="lblClientName">Customer / project name</label>
+                <input id="clientName" data-i18n-ph="phClientName" placeholder="e.g. Demo Shop" />
               </div>
               <div class="field">
-                <label>Esas domen</label>
+                <label data-i18n="lblDomain">Primary domain</label>
                 <input id="domain" placeholder="example.com" />
               </div>
               <div class="field">
-                <label>Elave hostlar (vergulle)</label>
-                <input id="allowedHosts" placeholder="www.example.com, 127.0.0.1" />
+                <label data-i18n="lblAllowedHosts">Additional hosts (comma-separated)</label>
+                <input id="allowedHosts" placeholder="www.example.com, api.example.com" />
               </div>
               <div class="field">
-                <label>Webhook URL (isteye bagli)</label>
+                <label data-i18n="lblWebhook">Webhook URL (optional)</label>
                 <input id="webhookUrl" placeholder="https://..." />
               </div>
             </div>
             <div class="row" style="margin-top:12px;">
-              <div class="field" style="width:120px;">
-                <label>Paket</label>
+              <div class="field" style="width:130px;">
+                <label data-i18n="lblTier">Tier</label>
                 <input id="tier" value="PRO" placeholder="PRO" />
               </div>
-              <div class="field" style="width:120px;">
-                <label>Gun (-1 = omurluk)</label>
+              <div class="field" style="width:150px;">
+                <label data-i18n="lblDays">Days (-1 = lifetime)</label>
                 <input id="days" type="number" value="30" />
               </div>
               <div class="field" style="flex:1; min-width:180px;">
-                <label>Qeyd</label>
-                <input id="notes" placeholder="Isteye bagli qeyd" />
+                <label data-i18n="lblNotes">Notes</label>
+                <input id="notes" data-i18n-ph="phNotes" placeholder="Optional note" />
               </div>
               <div class="field" style="align-self:flex-end;">
-                <button id="createBtn" class="btn-primary" style="height:38px; padding:0 18px;">Acar yarat</button>
+                <button id="createBtn" class="btn-primary" style="height:38px; padding:0 18px;" data-i18n="createSubmit">Create key</button>
               </div>
             </div>
           </div>
@@ -723,16 +769,16 @@
       <div class="card" style="overflow:hidden;">
         <div class="toolbar">
           <div class="tabs" id="filterTabs">
-            <button class="tab active" data-filter="all">Hamisi</button>
-            <button class="tab" data-filter="active">Aktiv</button>
-            <button class="tab" data-filter="suspended">Dayandirilib</button>
-            <button class="tab" data-filter="expired">Bitib</button>
+            <button class="tab active" data-filter="all" data-i18n="tabAll">All</button>
+            <button class="tab" data-filter="active" data-i18n="tabActive">Active</button>
+            <button class="tab" data-filter="suspended" data-i18n="tabPaused">Paused</button>
+            <button class="tab" data-filter="expired" data-i18n="tabExpired">Expired</button>
           </div>
           <div class="search-box">
             <span class="search-ico">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             </span>
-            <input id="searchInput" placeholder="Ad, domen ve ya IP axtar..." />
+            <input id="searchInput" data-i18n-ph="searchPlaceholder" placeholder="Search name, domain, or IP..." />
           </div>
         </div>
 
@@ -740,11 +786,11 @@
           <table>
             <thead>
               <tr>
-                <th>Musteri / Domen</th>
-                <th>Status</th>
-                <th>Bitir</th>
-                <th>Son heartbeat</th>
-                <th>Emeliyyat</th>
+                <th data-i18n="thCustomer">Customer / Domain</th>
+                <th data-i18n="thStatus">Status</th>
+                <th data-i18n="thExpires">Expires</th>
+                <th data-i18n="thHeartbeat">Last heartbeat</th>
+                <th data-i18n="thActions">Actions</th>
               </tr>
             </thead>
             <tbody id="rows"></tbody>
@@ -759,42 +805,42 @@
     <div class="modal">
       <div class="modal-head">
         <div>
-          <h3 style="font-size:16px; font-weight:600;">Lisenziyani redakte et</h3>
-          <div class="note">Host ve ya paket deyisende acar yeniden imzalanir.</div>
+          <h3 style="font-size:16px; font-weight:600;" data-i18n="editTitle">Edit license</h3>
+          <div class="note" data-i18n="editSub">Changing hosts or tier re-signs the license key.</div>
         </div>
-        <button id="closeEditBtn" class="btn-ghost btn-icon" aria-label="Bagla">
+        <button id="closeEditBtn" class="btn-ghost btn-icon" data-i18n-aria="close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="field" style="margin-bottom:12px;">
-        <label>Musteri adi</label>
+        <label data-i18n="lblEditName">Customer name</label>
         <input id="editName" />
       </div>
       <div class="field" style="margin-bottom:12px;">
-        <label>Icazeli hostlar (vergulle)</label>
+        <label data-i18n="lblEditHosts">Allowed hosts (comma-separated)</label>
         <input id="editHosts" />
-        <div class="note">Yeniden imzalandiqdan sonra musteri .env icindeki acari yenile.</div>
+        <div class="note" data-i18n="editHostsHint">Update LICENSE_KEY in the customer's .env after re-signing.</div>
       </div>
       <div class="grid-form" style="margin-bottom:12px;">
         <div class="field">
-          <label>Paket</label>
+          <label data-i18n="lblTier">Tier</label>
           <input id="editTier" />
         </div>
         <div class="field">
-          <label>Webhook URL</label>
+          <label data-i18n="lblEditWebhook">Webhook URL</label>
           <input id="editWebhook" placeholder="https://..." />
         </div>
       </div>
       <div class="field" style="margin-bottom:18px;">
-        <label>Qeyd</label>
+        <label data-i18n="lblNotes">Notes</label>
         <textarea id="editNotes" rows="2"></textarea>
       </div>
       <div class="row" style="justify-content:space-between;">
-        <button id="revokeBtn" class="btn-danger">Daimi legv et</button>
+        <button id="revokeBtn" class="btn-danger" data-i18n="revokeBtn">Revoke permanently</button>
         <div class="row">
-          <button id="cancelEditBtn" class="btn-ghost">Legv et</button>
-          <button id="saveEditBtn" class="btn-primary">Yadda saxla</button>
+          <button id="cancelEditBtn" class="btn-ghost" data-i18n="cancel">Cancel</button>
+          <button id="saveEditBtn" class="btn-primary" data-i18n="saveChanges">Save changes</button>
         </div>
       </div>
     </div>
@@ -805,26 +851,26 @@
     <div class="modal" style="max-width:640px;">
       <div class="modal-head">
         <div>
-          <h3 style="font-size:16px; font-weight:600;">Tehlukesizlik ve Loq</h3>
-          <div class="note">Son admin emeliyyatlari ve sifre deyisme.</div>
+          <h3 style="font-size:16px; font-weight:600;" data-i18n="auditTitle">Security &amp; Audit Log</h3>
+          <div class="note" data-i18n="auditSub">Recent admin actions and password management.</div>
         </div>
-        <button id="closeAuditBtn" class="btn-ghost btn-icon" aria-label="Bagla">
+        <button id="closeAuditBtn" class="btn-ghost btn-icon" data-i18n-aria="close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div style="padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border);">
-        <div style="font-size:13px; font-weight:600; margin-bottom:10px;">Admin sifresini deyis</div>
+        <div style="font-size:13px; font-weight:600; margin-bottom:10px;" data-i18n="pwTitle">Change admin password</div>
         <div class="grid-form">
-          <input id="curPw" type="password" placeholder="Hazirki sifre" />
-          <input id="newPw" type="password" placeholder="Yeni sifre (min 8 simvol)" />
+          <input id="curPw" type="password" data-i18n-ph="curPwPh" placeholder="Current password" />
+          <input id="newPw" type="password" data-i18n-ph="newPwPh" placeholder="New password (min. 8 chars)" />
         </div>
         <div class="row" style="justify-content:flex-end; margin-top:10px;">
-          <button id="changePwBtn" class="btn-primary btn-sm">Sifreni yenile</button>
+          <button id="changePwBtn" class="btn-primary btn-sm" data-i18n="updatePw">Update password</button>
         </div>
       </div>
 
-      <div style="font-size:13px; font-weight:600; margin-bottom:10px;">Son emeliyyatlar</div>
+      <div style="font-size:13px; font-weight:600; margin-bottom:10px;" data-i18n="recentEvents">Recent events</div>
       <div id="auditList" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
     </div>
   </div>
@@ -835,13 +881,319 @@
   </div>
 
   <script>
+    const I18N = {
+      en: {
+        pageTitle: "Shut Key — Admin",
+        brandSub: "Ed25519 licensing and live control",
+        newKey: "New key",
+        auditBtn: "Audit log",
+        auditBtnTitle: "Audit log and password",
+        refreshTitle: "Refresh",
+        logout: "Sign out",
+        loginTitle: "Admin sign in",
+        loginDesc: "Enter your password to manage licenses.",
+        loginPlaceholder: "Admin password",
+        togglePw: "Show / hide password",
+        signIn: "Sign in",
+        signingIn: "Checking...",
+        statTotal: "Total licenses",
+        statActive: "Active",
+        statPaused: "Paused",
+        statSoon: "Expiring in 14d",
+        pubKeyMeta: "Public Key · For Client SDK",
+        copy: "Copy",
+        copied: "Copied",
+        createTitle: "Create new license key",
+        createSub: "Signed with Ed25519 and saved to the store.",
+        close: "Close",
+        lblClientName: "Customer / project name",
+        phClientName: "e.g. Demo Shop",
+        lblDomain: "Primary domain",
+        lblAllowedHosts: "Additional hosts (comma-separated)",
+        lblWebhook: "Webhook URL (optional)",
+        lblTier: "Tier",
+        lblDays: "Days (-1 = lifetime)",
+        lblNotes: "Notes",
+        phNotes: "Optional note",
+        createSubmit: "Create key",
+        tabAll: "All",
+        tabActive: "Active",
+        tabPaused: "Paused",
+        tabExpired: "Expired",
+        searchPlaceholder: "Search name, domain, or IP...",
+        thCustomer: "Customer / Domain",
+        thStatus: "Status",
+        thExpires: "Expires",
+        thHeartbeat: "Last heartbeat",
+        thActions: "Actions",
+        statusActive: "ACTIVE",
+        statusPaused: "PAUSED",
+        statusRevoked: "REVOKED",
+        statusExpired: "EXPIRED",
+        tamperTitle: "Blocked or unauthorized attempts",
+        lifetime: "Lifetime",
+        waiting: "Waiting...",
+        hostSingular: "host",
+        hostPlural: "hosts",
+        actKey: "Key",
+        actEdit: "Edit",
+        actPause: "Pause",
+        actResume: "Resume",
+        actExtend: "+30d",
+        actDelete: "Delete",
+        emptySearchTitle: "No matching licenses found",
+        emptySearchDesc: "Clear the filter or try another search term.",
+        emptyTitle: "No licenses created yet",
+        emptyDesc: "Click \"New key\" above to issue your first signed license.",
+        emptyCta: "Create first key",
+        editTitle: "Edit license",
+        editSub: "Changing hosts or tier re-signs the license key.",
+        lblEditName: "Customer name",
+        lblEditHosts: "Allowed hosts (comma-separated)",
+        editHostsHint: "Update LICENSE_KEY in the customer's .env after re-signing.",
+        lblEditWebhook: "Webhook URL",
+        revokeBtn: "Revoke permanently",
+        cancel: "Cancel",
+        saveChanges: "Save changes",
+        auditTitle: "Security & Audit Log",
+        auditSub: "Recent admin actions and password management.",
+        pwTitle: "Change admin password",
+        curPwPh: "Current password",
+        newPwPh: "New password (min. 8 chars)",
+        updatePw: "Update password",
+        recentEvents: "Recent events",
+        loading: "Loading...",
+        auditLoadErr: "Could not load audit log.",
+        auditEmpty: "No events yet.",
+        justNow: "just now",
+        secAgo: (n) => `${n}s ago`,
+        minAgo: (n) => `${n}m ago`,
+        hrAgo: (n) => `${n}h ago`,
+        dayAgo: (n) => `${n}d ago`,
+        toastKeyCopied: "License key copied.",
+        toastPubCopied: "Public key copied.",
+        toastStatusUpdated: "Status updated.",
+        toastStatusErr: "Could not update status.",
+        toastExtended: "Extended by 30 days (new key signed).",
+        toastExtendErr: "Could not extend license.",
+        toastDeleted: "License deleted.",
+        toastDeleteErr: "Could not delete license.",
+        toastCreated: "License key created.",
+        toastCreateErr: "Could not create license.",
+        toastRevoked: "License permanently revoked.",
+        toastRevokeErr: "Could not revoke license.",
+        toastPwUpdated: "Admin password updated.",
+        toastPwErr: "Could not update password.",
+        toastSaved: "Details updated.",
+        toastSavedResigned: "Updated and re-signed with a new key.",
+        toastSaveErr: "Could not save changes.",
+        loginErr: "Sign-in failed.",
+        confirmDelete: "Are you sure you want to delete this license key?",
+        confirmRevoke: "Permanently revoke this license key? It cannot be restored.",
+      },
+      az: {
+        pageTitle: "Shut Key — İdarəetmə paneli",
+        brandSub: "Ed25519 lisenziya və canlı nəzarət",
+        newKey: "Yeni açar",
+        auditBtn: "Jurnal",
+        auditBtnTitle: "Əməliyyat jurnalı və şifrə",
+        refreshTitle: "Yenilə",
+        logout: "Çıxış",
+        loginTitle: "İdarəçi girişi",
+        loginDesc: "Lisenziyaları idarə etmək üçün şifrəni daxil edin.",
+        loginPlaceholder: "İdarəçi şifrəsi",
+        togglePw: "Göstər / gizlət",
+        signIn: "Daxil ol",
+        signingIn: "Yoxlanılır...",
+        statTotal: "Cəmi lisenziya",
+        statActive: "Aktiv",
+        statPaused: "Dayandırılıb",
+        statSoon: "14 günə bitir",
+        pubKeyMeta: "Açıq açar · Müştəri SDK üçün",
+        copy: "Kopyala",
+        copied: "Kopyalandı",
+        createTitle: "Yeni lisenziya açarı yarat",
+        createSub: "Ed25519 ilə imzalanaraq bazada saxlanılacaq.",
+        close: "Bağla",
+        lblClientName: "Müştəri / layihə adı",
+        phClientName: "Məs.: Demo Shop",
+        lblDomain: "Əsas domen",
+        lblAllowedHosts: "Əlavə hostlar (vergüllə)",
+        lblWebhook: "Webhook URL (istəyə bağlı)",
+        lblTier: "Paket",
+        lblDays: "Gün (-1 = ömürlük)",
+        lblNotes: "Qeyd",
+        phNotes: "İstəyə bağlı qeyd",
+        createSubmit: "Açar yarat",
+        tabAll: "Hamısı",
+        tabActive: "Aktiv",
+        tabPaused: "Dayandırılıb",
+        tabExpired: "Bitib",
+        searchPlaceholder: "Ad, domen və ya IP axtar...",
+        thCustomer: "Müştəri / Domen",
+        thStatus: "Status",
+        thExpires: "Bitmə tarixi",
+        thHeartbeat: "Son yoxlama",
+        thActions: "Əməliyyatlar",
+        statusActive: "AKTİV",
+        statusPaused: "DAYANDIRILIB",
+        statusRevoked: "LƏĞV EDİLİB",
+        statusExpired: "BİTİB",
+        tamperTitle: "Bloklanmış və ya icazəsiz cəhd sayı",
+        lifetime: "Ömürlük",
+        waiting: "Gözlənilir...",
+        hostSingular: "host",
+        hostPlural: "host",
+        actKey: "Açar",
+        actEdit: "Düzəliş",
+        actPause: "Dayandır",
+        actResume: "Aktivləşdir",
+        actExtend: "+30g",
+        actDelete: "Sil",
+        emptySearchTitle: "Axtarışa uyğun açar tapılmadı",
+        emptySearchDesc: "Filtri təmizləyin və ya başqa sözlə axtarın.",
+        emptyTitle: "Hələ lisenziya yaradılmayıb",
+        emptyDesc: "Yuxarıdakı \"Yeni açar\" düyməsinə klikləyərək ilk imzalı açarı yaradın.",
+        emptyCta: "İlk açarı yarat",
+        editTitle: "Lisenziyanı redaktə et",
+        editSub: "Host və ya paket dəyişdikdə açar yenidən imzalanır.",
+        lblEditName: "Müştəri adı",
+        lblEditHosts: "İcazəli hostlar (vergüllə)",
+        editHostsHint: "Yenidən imzalandıqdan sonra müştərinin .env faylındakı açarı yeniləyin.",
+        lblEditWebhook: "Webhook URL",
+        revokeBtn: "Daimi ləğv et",
+        cancel: "Ləğv et",
+        saveChanges: "Yadda saxla",
+        auditTitle: "Təhlükəsizlik və Jurnal",
+        auditSub: "Son idarəçi əməliyyatları və şifrə dəyişikliyi.",
+        pwTitle: "İdarəçi şifrəsini dəyiş",
+        curPwPh: "Hazırkı şifrə",
+        newPwPh: "Yeni şifrə (min. 8 simvol)",
+        updatePw: "Şifrəni yenilə",
+        recentEvents: "Son əməliyyatlar",
+        loading: "Yüklənir...",
+        auditLoadErr: "Jurnal oxuna bilmədi.",
+        auditEmpty: "Hələ qeyd yoxdur.",
+        justNow: "indicə",
+        secAgo: (n) => `${n} san əvvəl`,
+        minAgo: (n) => `${n} dəq əvvəl`,
+        hrAgo: (n) => `${n} saat əvvəl`,
+        dayAgo: (n) => `${n} gün əvvəl`,
+        toastKeyCopied: "Açar kopyalandı.",
+        toastPubCopied: "Açıq açar kopyalandı.",
+        toastStatusUpdated: "Status yeniləndi.",
+        toastStatusErr: "Statusu yeniləmək olmadı.",
+        toastExtended: "Müddət +30 gün uzadıldı (yeni açar imzalandı).",
+        toastExtendErr: "Müddəti uzatmaq olmadı.",
+        toastDeleted: "Açar silindi.",
+        toastDeleteErr: "Açarı silmək olmadı.",
+        toastCreated: "Açar yaradıldı.",
+        toastCreateErr: "Açar yaratmaq olmadı.",
+        toastRevoked: "Açar daimi ləğv edildi.",
+        toastRevokeErr: "Açarı ləğv etmək olmadı.",
+        toastPwUpdated: "İdarəçi şifrəsi yeniləndi.",
+        toastPwErr: "Şifrəni yeniləmək olmadı.",
+        toastSaved: "Məlumat yeniləndi.",
+        toastSavedResigned: "Yeniləndi və yeni açar imzalandı.",
+        toastSaveErr: "Məlumatı yadda saxlamaq olmadı.",
+        loginErr: "Xəta baş verdi.",
+        confirmDelete: "Bu lisenziya açarını silmək istədiyinizə əminsiniz?",
+        confirmRevoke: "Bu açarı daimi ləğv etmək istədiyinizə əminsiniz? Bu əməliyyatı geri qaytarmaq olmur.",
+      },
+    };
+
+    const ERROR_MAP = {
+      "Sifre sehvdir.": { en: "Incorrect password.", az: "Şifrə yanlışdır." },
+      "Şifrə yanlışdır.": { en: "Incorrect password.", az: "Şifrə yanlışdır." },
+      "Cox sehv cehd. 15 deqiqe gozle.": { en: "Too many failed attempts. Wait 15 minutes.", az: "Çox sayda yanlış cəhd. 15 dəqiqə gözləyin." },
+      "Çox sayda yanlış cəhd. 15 dəqiqə gözləyin.": { en: "Too many failed attempts. Wait 15 minutes.", az: "Çox sayda yanlış cəhd. 15 dəqiqə gözləyin." },
+      "Hazirki sifre sehvdir.": { en: "Current password is incorrect.", az: "Hazırkı şifrə yanlışdır." },
+      "Hazırkı şifrə yanlışdır.": { en: "Current password is incorrect.", az: "Hazırkı şifrə yanlışdır." },
+      "Yeni sifre en az 8 simvol olmalidir.": { en: "New password must be at least 8 characters.", az: "Yeni şifrə ən azı 8 simvol olmalıdır." },
+      "Yeni şifrə ən azı 8 simvol olmalıdır.": { en: "New password must be at least 8 characters.", az: "Yeni şifrə ən azı 8 simvol olmalıdır." },
+      "Domen bos ola bilmez.": { en: "Domain cannot be empty.", az: "Domen boş ola bilməz." },
+      "Domen boş ola bilməz.": { en: "Domain cannot be empty.", az: "Domen boş ola bilməz." },
+      "Webhook URL formati duzgun deyil.": { en: "Invalid webhook URL format.", az: "Webhook URL formatı düzgün deyil." },
+      "Webhook URL formatı düzgün deyil.": { en: "Invalid webhook URL format.", az: "Webhook URL formatı düzgün deyil." },
+      "Webhook yalniz http:// ve ya https:// ola biler.": { en: "Webhook URL must use http:// or https://.", az: "Webhook yalnız http:// və ya https:// ola bilər." },
+      "Webhook yalnız http:// və ya https:// ola bilər.": { en: "Webhook URL must use http:// or https://.", az: "Webhook yalnız http:// və ya https:// ola bilər." },
+      "Webhook URL icinde istifadeci/sifre ola bilmez.": { en: "Webhook URL cannot contain credentials.", az: "Webhook URL daxilində istifadəçi adı/şifrə ola bilməz." },
+      "Webhook URL daxilində istifadəçi adı/şifrə ola bilməz.": { en: "Webhook URL cannot contain credentials.", az: "Webhook URL daxilində istifadəçi adı/şifrə ola bilməz." },
+      "Webhook daxili ve ya lokal IP unvanina yoneldile bilmez.": { en: "Webhook cannot target private or local IP addresses.", az: "Webhook daxili və ya lokal IP ünvanına yönəldilə bilməz." },
+      "Webhook daxili və ya lokal IP ünvanına yönəldilə bilməz.": { en: "Webhook cannot target private or local IP addresses.", az: "Webhook daxili və ya lokal IP ünvanına yönəldilə bilməz." },
+      "REVOKED acar yeniden acila bilmez.": { en: "A revoked license cannot be restored.", az: "Ləğv edilmiş açar yenidən aktivləşdirilə bilməz." },
+      "Ləğv edilmiş açar yenidən aktivləşdirilə bilməz.": { en: "A revoked license cannot be restored.", az: "Ləğv edilmiş açar yenidən aktivləşdirilə bilməz." },
+      "REVOKED acarin muddeti uzadila bilmez.": { en: "A revoked license cannot be extended.", az: "Ləğv edilmiş açarın müddəti uzadıla bilməz." },
+      "Ləğv edilmiş açarın müddəti uzadıla bilməz.": { en: "A revoked license cannot be extended.", az: "Ləğv edilmiş açarın müddəti uzadıla bilməz." },
+      "Origin uygun gelmir.": { en: "Request origin mismatch.", az: "Sorğu mənbəyi uyğun gəlmir." },
+      "Sorğu mənbəyi uyğun gəlmir.": { en: "Request origin mismatch.", az: "Sorğu mənbəyi uyğun gəlmir." },
+      "Giris teleb olunur.": { en: "Authentication required.", az: "Giriş tələb olunur." },
+      "Giriş tələb olunur.": { en: "Authentication required.", az: "Giriş tələb olunur." },
+      "Tapilmadi.": { en: "Not found.", az: "Tapılmadı." },
+      "Tapılmadı.": { en: "Not found.", az: "Tapılmadı." },
+      "Server xetasi.": { en: "Internal server error.", az: "Server xətası." },
+      "Server xətası.": { en: "Internal server error.", az: "Server xətası." },
+    };
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+    function detectInitialLang() {
+      const param = new URLSearchParams(window.location.search).get("lang");
+      if (param === "az" || param === "en") return param;
+      try {
+        const saved = localStorage.getItem("shutkey_lang");
+        if (saved === "az" || saved === "en") return saved;
+      } catch {}
+      return (navigator.language || "").toLowerCase().startsWith("az") ? "az" : "en";
+    }
+
+    let currentLang = detectInitialLang();
     let allLicenses = [];
     let currentFilter = "all";
     let editingId = null;
     let toastTimer = null;
+    let lastAuditLogs = null;
+
+    function t(key) {
+      return I18N[currentLang][key] ?? I18N.en[key] ?? key;
+    }
+
+    function translateServerError(msg, fallbackKey) {
+      if (msg && ERROR_MAP[msg]) return ERROR_MAP[msg][currentLang];
+      return msg || t(fallbackKey);
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = currentLang;
+      document.title = t("pageTitle");
+
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPh);
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+        el.title = t(el.dataset.i18nTitle);
+      });
+      document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+        el.setAttribute("aria-label", t(el.dataset.i18nAria));
+      });
+      document.querySelectorAll(".lang-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+
+      if (!$("appBox").classList.contains("hidden")) renderTable();
+      if ($("auditModal").classList.contains("open") && lastAuditLogs) renderAuditLogs(lastAuditLogs);
+    }
+
+    function setLang(lang) {
+      if (lang !== "en" && lang !== "az") return;
+      currentLang = lang;
+      try { localStorage.setItem("shutkey_lang", lang); } catch {}
+      applyTranslations();
+    }
 
     function toast(text, type = "info") {
       const el = $("toast");
@@ -853,19 +1205,19 @@
 
     function initials(name) {
       const parts = String(name || "?").trim().split(/\s+/);
-      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "?";
+      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toLocaleUpperCase(currentLang) || "?";
     }
 
     function relTime(iso) {
       if (!iso) return "";
       const sec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
-      if (sec < 15) return "indice";
-      if (sec < 60) return sec + " san evvel";
+      if (sec < 15) return t("justNow");
+      if (sec < 60) return t("secAgo")(sec);
       const min = Math.floor(sec / 60);
-      if (min < 60) return min + " deq evvel";
+      if (min < 60) return t("minAgo")(min);
       const hr = Math.floor(min / 60);
-      if (hr < 24) return hr + " saat evvel";
-      return Math.floor(hr / 24) + " gun evvel";
+      if (hr < 24) return t("hrAgo")(hr);
+      return t("dayAgo")(Math.floor(hr / 24));
     }
 
     function isExpired(l) {
@@ -898,9 +1250,9 @@
                 <div class="empty-ico">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M15 8l3 3"/></svg>
                 </div>
-                <div class="empty-title">${allLicenses.length ? "Axtarisa uygun acar yoxdur" : "Hele lisenziya yaradilmayib"}</div>
-                <div class="empty-desc">${allLicenses.length ? "Filtri temizle ve ya basqa sozle axtar." : "Yuxaridaki Yeni acar duymesine basib ilk imzali acari yarat."}</div>
-                ${allLicenses.length ? "" : `<button class="btn-primary btn-sm" style="margin-top:6px;" onclick="toggleDrawer(true)">Ilk acari yarat</button>`}
+                <div class="empty-title">${esc(allLicenses.length ? t("emptySearchTitle") : t("emptyTitle"))}</div>
+                <div class="empty-desc">${esc(allLicenses.length ? t("emptySearchDesc") : t("emptyDesc"))}</div>
+                ${allLicenses.length ? "" : `<button class="btn-primary btn-sm" style="margin-top:6px;" onclick="toggleDrawer(true)">${esc(t("emptyCta"))}</button>`}
               </div>
             </td>
           </tr>
@@ -912,18 +1264,19 @@
         const exp = isExpired(l);
         const isRevoked = l.status === "REVOKED";
         const statusTag = isRevoked
-          ? `<span class="badge badge-off">LEGV</span>`
+          ? `<span class="badge badge-off">${esc(t("statusRevoked"))}</span>`
           : exp
-          ? `<span class="badge badge-warn">BITIB</span>`
-          : `<span class="badge ${l.status === "ACTIVE" ? "badge-on" : "badge-off"}">${l.status === "ACTIVE" ? "AKTIV" : "BAGLI"}</span>`;
+          ? `<span class="badge badge-warn">${esc(t("statusExpired"))}</span>`
+          : `<span class="badge ${l.status === "ACTIVE" ? "badge-on" : "badge-off"}">${esc(l.status === "ACTIVE" ? t("statusActive") : t("statusPaused"))}</span>`;
         const tamperBadge = Number(l.tamperAttempts || 0) > 0
-          ? ` <span class="badge badge-off" title="Bloklu/icazesiz cehd sayi">! ${Number(l.tamperAttempts)}</span>`
+          ? ` <span class="badge badge-off" title="${esc(t("tamperTitle"))}">! ${Number(l.tamperAttempts)}</span>`
           : "";
         const hostsCount = Array.isArray(l.allowedHosts) ? l.allowedHosts.length : 1;
-        const expText = String(l.expiresAt || "").startsWith("2099") ? "Omurluk" : String(l.expiresAt || "").slice(0, 10);
+        const hostLabel = hostsCount === 1 ? t("hostSingular") : t("hostPlural");
+        const expText = String(l.expiresAt || "").startsWith("2099") ? t("lifetime") : String(l.expiresAt || "").slice(0, 10);
         const hb = l.lastHeartbeatAt
           ? `<div class="hb-main">${esc(l.lastHeartbeatHost || l.domain)}</div><div class="hb-sub">${esc(l.lastHeartbeatIp)} · ${esc(relTime(l.lastHeartbeatAt))}</div>`
-          : `<div class="hb-sub">Gozlenilir...</div>`;
+          : `<div class="hb-sub">${esc(t("waiting"))}</div>`;
 
         return `
           <tr>
@@ -937,7 +1290,7 @@
                   </div>
                   <div class="client-sub">
                     <span>${esc(l.domain)}</span>
-                    <span>· ${hostsCount} host</span>
+                    <span>· ${hostsCount} ${esc(hostLabel)}</span>
                     ${l.webhookUrl ? `<span>· webhook</span>` : ""}
                   </div>
                 </div>
@@ -948,16 +1301,37 @@
             <td>${hb}</td>
             <td>
               <div class="actions">
-                <button class="btn-ghost btn-sm" onclick="copyKeyById('${esc(l.id)}')">Acar</button>
-                <button class="btn-ghost btn-sm" onclick="openEdit('${esc(l.id)}')">Deyis</button>
-                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="toggle('${esc(l.id)}')">${l.status === "ACTIVE" ? "Dayandir" : "Ac"}</button>`}
-                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="extend('${esc(l.id)}')">+30g</button>`}
-                <button class="btn-danger btn-sm" onclick="del('${esc(l.id)}')">Sil</button>
+                <button class="btn-ghost btn-sm" onclick="copyKeyById('${esc(l.id)}')">${esc(t("actKey"))}</button>
+                <button class="btn-ghost btn-sm" onclick="openEdit('${esc(l.id)}')">${esc(t("actEdit"))}</button>
+                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="toggle('${esc(l.id)}')">${esc(l.status === "ACTIVE" ? t("actPause") : t("actResume"))}</button>`}
+                ${isRevoked ? "" : `<button class="btn-ghost btn-sm" onclick="extend('${esc(l.id)}')">${esc(t("actExtend"))}</button>`}
+                <button class="btn-danger btn-sm" onclick="del('${esc(l.id)}')">${esc(t("actDelete"))}</button>
               </div>
             </td>
           </tr>
         `;
       }).join("");
+    }
+
+    function renderAuditLogs(logs) {
+      const list = $("auditList");
+      if (!logs.length) {
+        list.innerHTML = `<div class="note">${esc(t("auditEmpty"))}</div>`;
+        return;
+      }
+      list.innerHTML = logs.map((x) => `
+        <div style="display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#0a0b0e; font-size:12px;">
+          <div style="min-width:0;">
+            <strong style="color:#e4e4e7;">${esc(x.action)}</strong>
+            ${x.target ? `<span class="mono"> · ${esc(x.target)}</span>` : ""}
+            <div class="note">${esc(x.detail)}</div>
+          </div>
+          <div class="mono" style="text-align:right; flex-shrink:0;">
+            <div>${esc(x.ip)}</div>
+            <div style="color:var(--subtle);">${esc(relTime(x.at))}</div>
+          </div>
+        </div>
+      `).join("");
     }
 
     function toggleDrawer(force) {
@@ -1000,7 +1374,7 @@
       const lic = allLicenses.find((x) => x.id === id);
       if (!lic) return;
       await navigator.clipboard.writeText(lic.key);
-      toast("Acar kopyalandi.", "ok");
+      toast(t("toastKeyCopied"), "ok");
     }
 
     function openEdit(id) {
@@ -1024,31 +1398,15 @@
     async function openAudit() {
       $("auditModal").classList.add("open");
       const list = $("auditList");
-      list.innerHTML = `<div class="note">Yuklenir...</div>`;
+      list.innerHTML = `<div class="note">${esc(t("loading"))}</div>`;
       const r = await fetch("/api/admin/audit", { credentials: "same-origin" });
       if (!r.ok) {
-        list.innerHTML = `<div class="note">Loq oxuna bilmedi.</div>`;
+        list.innerHTML = `<div class="note">${esc(t("auditLoadErr"))}</div>`;
         return;
       }
       const d = await r.json();
-      const logs = d.logs || [];
-      if (!logs.length) {
-        list.innerHTML = `<div class="note">Hele qeyd yoxdur.</div>`;
-        return;
-      }
-      list.innerHTML = logs.map((x) => `
-        <div style="display:flex; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:#0a0b0e; font-size:12px;">
-          <div style="min-width:0;">
-            <strong style="color:#e4e4e7;">${esc(x.action)}</strong>
-            ${x.target ? `<span class="mono"> · ${esc(x.target)}</span>` : ""}
-            <div class="note">${esc(x.detail)}</div>
-          </div>
-          <div class="mono" style="text-align:right; flex-shrink:0;">
-            <div>${esc(x.ip)}</div>
-            <div style="color:var(--subtle);">${esc(relTime(x.at))}</div>
-          </div>
-        </div>
-      `).join("");
+      lastAuditLogs = d.logs || [];
+      renderAuditLogs(lastAuditLogs);
     }
 
     function closeAudit() {
@@ -1061,8 +1419,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "TOGGLE" }),
       });
-      if (r.ok) toast("Status yenilendi.", "ok");
-      else toast("Yenilemek olmadi.", "err");
+      if (r.ok) toast(t("toastStatusUpdated"), "ok");
+      else {
+        const d = await r.json().catch(() => ({}));
+        toast(translateServerError(d.error, "toastStatusErr"), "err");
+      }
       load();
     }
 
@@ -1072,18 +1433,27 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "EXTEND", addDays: 30 }),
       });
-      if (r.ok) toast("Muddet +30 gun uzadildi (yeni acar imzalandi).", "ok");
-      else toast("Uzatmaq olmadi.", "err");
+      if (r.ok) toast(t("toastExtended"), "ok");
+      else {
+        const d = await r.json().catch(() => ({}));
+        toast(translateServerError(d.error, "toastExtendErr"), "err");
+      }
       load();
     }
 
     async function del(id) {
-      if (!confirm("Bu acari silmek isteyirsen?")) return;
+      if (!confirm(t("confirmDelete"))) return;
       const r = await fetch("/api/admin/licenses/" + id, { method: "DELETE" });
-      if (r.ok) toast("Acar silindi.", "ok");
-      else toast("Silmek olmadi.", "err");
+      if (r.ok) toast(t("toastDeleted"), "ok");
+      else toast(t("toastDeleteErr"), "err");
       load();
     }
+
+    $("langSwitch").onclick = (e) => {
+      const btn = e.target.closest(".lang-btn");
+      if (!btn) return;
+      setLang(btn.dataset.lang);
+    };
 
     $("pwToggle").onclick = () => {
       const input = $("pw");
@@ -1093,18 +1463,18 @@
     $("loginForm").onsubmit = async (e) => {
       e.preventDefault();
       $("loginBtn").disabled = true;
-      $("loginBtn").textContent = "Yoxlanir...";
+      $("loginBtn").textContent = t("signingIn");
       const r = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password: $("pw").value }),
       });
       $("loginBtn").disabled = false;
-      $("loginBtn").textContent = "Daxil ol";
+      $("loginBtn").textContent = t("signIn");
 
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        $("loginMsg").textContent = d.error || "Xeta oldu.";
+        $("loginMsg").textContent = translateServerError(d.error, "loginErr");
         $("loginCard").classList.remove("shake");
         void $("loginCard").offsetWidth;
         $("loginCard").classList.add("shake");
@@ -1127,9 +1497,9 @@
 
     $("copyPubBtn").onclick = async () => {
       await navigator.clipboard.writeText($("pubKey").textContent);
-      $("copyPubText").textContent = "Kopyalandi";
-      toast("Public key kopyalandi.", "ok");
-      setTimeout(() => ($("copyPubText").textContent = "Kopyala"), 1800);
+      $("copyPubText").textContent = t("copied");
+      toast(t("toastPubCopied"), "ok");
+      setTimeout(() => ($("copyPubText").textContent = t("copy")), 1800);
     };
 
     $("createBtn").onclick = async () => {
@@ -1150,7 +1520,7 @@
       $("createBtn").disabled = false;
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        toast(d.error || "Yaratmaq olmadi.", "err");
+        toast(translateServerError(d.error, "toastCreateErr"), "err");
         return;
       }
       $("clientName").value = "";
@@ -1159,7 +1529,7 @@
       $("webhookUrl").value = "";
       $("notes").value = "";
       toggleDrawer(false);
-      toast("Acar yaradildi.", "ok");
+      toast(t("toastCreated"), "ok");
       load();
     };
 
@@ -1170,7 +1540,7 @@
     };
     $("revokeBtn").onclick = async () => {
       if (!editingId) return;
-      if (!confirm("Bu acari DAIMI legv etmek isteyirsen? Geri acmaq olmayacaq.")) return;
+      if (!confirm(t("confirmRevoke"))) return;
       const r = await fetch("/api/admin/licenses/" + editingId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -1178,10 +1548,10 @@
       });
       if (r.ok) {
         closeEdit();
-        toast("Acar daimi legv edildi.", "ok");
+        toast(t("toastRevoked"), "ok");
         load();
       } else {
-        toast("Legv etmek olmadi.", "err");
+        toast(t("toastRevokeErr"), "err");
       }
     };
     $("auditBtn").onclick = openAudit;
@@ -1197,12 +1567,12 @@
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        toast(d.error || "Sifre deyismedi.", "err");
+        toast(translateServerError(d.error, "toastPwErr"), "err");
         return;
       }
       $("curPw").value = "";
       $("newPw").value = "";
-      toast("Admin sifresi yenilendi.", "ok");
+      toast(t("toastPwUpdated"), "ok");
       openAudit();
     };
 
@@ -1224,11 +1594,11 @@
       $("saveEditBtn").disabled = false;
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
-        toast(d.error || "Yadda saxlamaq olmadi.", "err");
+        toast(translateServerError(d.error, "toastSaveErr"), "err");
         return;
       }
       closeEdit();
-      toast(d.resigned ? "Yenilendi ve yeni acar imzalandi." : "Melumat yenilendi.", "ok");
+      toast(d.resigned ? t("toastSavedResigned") : t("toastSaved"), "ok");
       load();
     };
 
@@ -1250,6 +1620,7 @@
       }
     });
 
+    applyTranslations();
     load();
     setInterval(() => {
       if (!$("appBox").classList.contains("hidden")) load();
