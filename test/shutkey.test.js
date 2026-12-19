@@ -343,3 +343,33 @@ test("X-Forwarded-For saxta IP ile login lockout kecilmemelidir", async () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("CLI pack mexfi fayllari oturur, SDK elave edir ve JS minify edir", () => {
+  const cliPath = path.resolve("packages/cli/cli.js");
+  const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), "shutkey-pack-src-"));
+  const outDir = path.join(os.tmpdir(), `shutkey-pack-out-${Date.now()}`);
+  try {
+    fs.writeFileSync(path.join(srcDir, ".env"), "SECRET=123\n", "utf8");
+    fs.writeFileSync(
+      path.join(srcDir, "app.js"),
+      "// gizli serh\nconst msg = 'http://example.com'; /* blok */\nconsole.log(msg);\n",
+      "utf8"
+    );
+    const out = JSON.parse(
+      execFileSync(process.execPath, [cliPath, "pack", "--src", srcDir, "--out", outDir, "--minify"], {
+        encoding: "utf8",
+      })
+    );
+    assert.equal(out.ok, true);
+    assert.equal(fs.existsSync(path.join(outDir, ".env")), false);
+    assert.equal(fs.existsSync(path.join(outDir, "shutkey-sdk/sdk/index.js")), true);
+    assert.equal(fs.existsSync(path.join(outDir, "shutkey-sdk/core/crypto.js")), true);
+    assert.equal(fs.existsSync(path.join(outDir, "SHUTKEY_PACK.json")), true);
+    const packedJs = fs.readFileSync(path.join(outDir, "app.js"), "utf8");
+    assert.ok(!packedJs.includes("gizli serh"));
+    assert.ok(packedJs.includes("http://example.com"));
+  } finally {
+    fs.rmSync(srcDir, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
