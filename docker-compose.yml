@@ -1,0 +1,10 @@
+services:
+  shutkey:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4100:4100"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data

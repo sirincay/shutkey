@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shut Key — Admin</title>
+  <style>
+    :root {
+      --bg: #08090b;
+      --surface: #0f1014;
+      --surface-2: #15171c;
+      --surface-3: #1c1f26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --subtle: #71717a;
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.1);
+      --green-bd: rgba(16, 185, 129, 0.25);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.1);
+      --red-bd: rgba(239, 68, 68, 0.26);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.1);
+      --amber-bd: rgba(245, 158, 11, 0.26);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      background:
+        radial-gradient(1100px 460px at 18% -12%, rgba(16, 185, 129, 0.075), transparent 62%),
+        radial-gradient(900px 420px at 88% -18%, rgba(148, 163, 184, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding: 0 20px 72px;
+      line-height: 1.45;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .anim-in { animation: fadeUp 0.42s var(--ease) both; }
+    .shake { animation: shake 0.28s ease; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      margin: 0 -20px 28px;
+      padding: 14px 20px;
+      background: rgba(8, 9, 11, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #171a20, #0d0e11);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+    }
+    .brand-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--subtle); }
+
+    .wrap { max-width: 1140px; margin: 0 auto; }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 550;
+      padding: 8px 14px;
+      border: 1px solid transparent;
+      transition: transform 0.14s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), color 0.18s var(--ease), opacity 0.18s var(--ease);
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: #fafafa;
+      color: #09090b;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 -1px 0 rgba(0,0,0,0.12);
+    }
+    .btn-primary:hover { background: #e4e4e7; }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: #e4e4e7;
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+      font-weight: 500;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: #fca5a5;
+      border-color: var(--red-bd);
+    }
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.42);
+    }
+
+    .btn-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 8px;
+    }
+
+    /* Inputs */
+    input, textarea, select {
+      width: 100%;
+      background: #0a0b0e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9.5px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease), background-color 0.18s var(--ease);
+    }
+    input::placeholder, textarea::placeholder { color: #52525b; }
+    input:hover, textarea:hover { border-color: rgba(255,255,255,0.15); }
+    input:focus, textarea:focus {
+      outline: none;
+      background: #0c0d11;
+      border-color: rgba(255,255,255,0.34);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.06);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.035), 0 8px 30px rgba(0,0,0,0.28);
+      margin-bottom: 16px;
+      transition: border-color 0.22s var(--ease);
+    }
+    .card-pad { padding: 20px; }
+
+    /* Login View */
+    .login-stage {
+      min-height: calc(100vh - 120px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 0;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 32px;
+    }
+    .login-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .login-title { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
+    .login-desc { font-size: 13.5px; color: var(--muted); margin: 6px 0 22px; }
+    .pw-wrap { position: relative; }
+    .pw-toggle {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      color: var(--subtle);
+      border-radius: 6px;
+    }
+    .pw-toggle:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .pw-toggle:active { transform: translateY(-50%) scale(0.95); }
+
+    /* Stat Cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+      transition: transform 0.22s var(--ease), border-color 0.22s var(--ease);
+    }
+    .stat:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .stat-label { font-size: 12.5px; color: var(--muted); }
+    .stat-ico { color: var(--subtle); display: flex; }
+    .stat-val {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .c-green { color: var(--green); }
+    .c-red { color: var(--red); }
+    .c-amber { color: var(--amber); }
+
+    /* Public Key Strip */
+    .key-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 18px;
+      flex-wrap: wrap;
+    }
+    .key-meta { font-size: 11.5px; color: var(--subtle); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.06em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .key-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: #d4d4d8;
+      word-break: break-all;
+    }
+
+    /* Collapsible Create Drawer */
+    .drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.36s var(--ease), opacity 0.28s var(--ease), margin-bottom 0.36s var(--ease);
+      margin-bottom: 0;
+    }
+    .drawer.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-bottom: 16px;
+    }
+    .drawer-inner { overflow: hidden; }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .note { font-size: 11.5px; color: var(--subtle); }
+
+    /* Table Toolbar */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tabs {
+      display: inline-flex;
+      background: #0a0b0e;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: var(--surface-3);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .search-box {
+      position: relative;
+      min-width: 240px;
+      max-width: 300px;
+      flex: 1;
+    }
+    .search-ico {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--subtle);
+      pointer-events: none;
+      display: flex;
+    }
+    .search-box input { padding-left: 34px; padding-top: 7.5px; padding-bottom: 7.5px; font-size: 13px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 11px 18px;
+      color: var(--subtle);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.012);
+    }
+    td {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      vertical-align: middle;
+    }
+    tbody tr { transition: background-color 0.16s var(--ease); }
+    tbody tr:hover { background: rgba(255,255,255,0.022); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .client-cell { display: flex; align-items: center; gap: 12px; }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, #1b1e25, #111317);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d4d4d8;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+    .client-name { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 7px; }
+    .tier-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+    .client-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--subtle);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+    }
+    .badge-on { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+    .badge-off { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+    .hb-main { color: #d4d4d8; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .hb-sub { color: var(--subtle); font-size: 11.5px; margin-top: 2px; }
+    .actions { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+
+    /* Empty state */
+    .empty {
+      padding: 52px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-ico {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--subtle);
+      margin-bottom: 4px;
+    }
+    .empty-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .empty-desc { font-size: 13px; color: var(--subtle); max-width: 300px; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s var(--ease);
+    }
+    .modal-bg.open { opacity: 1; pointer-events: auto; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.06);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s var(--ease);
+    }
+    .modal-bg.open .modal { transform: translateY(0) scale(1); }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #17191f;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 70;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s var(--ease), opacity 0.24s var(--ease);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.err { border-color: var(--red-bd); color: #fca5a5; }
+    .toast.ok { border-color: var(--green-bd); }
+
+    .hidden { display: none !important; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .err-text { font-size: 12.5px; color: #fca5a5; margin-top: 10px; min-height: 18px; }
+
+    /* Spinning icon helper */
+    .spin { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 860px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .grid-form { grid-template-columns: 1fr; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+      .actions { flex-wrap: wrap; }
+    }
+    @media (max-width: 520px) {
+      .brand-sub { display: none; }
+      .search-box { max-width: none; min-width: 100%; }
+      th, td { padding: 12px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Shut Key</div>
+          <div class="brand-sub">Ed25519 lisenziya ve canli nezaret</div>
+        </div>
+      </div>
+
+      <div id="topActions" class="row hidden">
+        <button id="toggleCreateBtn" class="btn-primary">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Yeni acar</span>
+        </button>
+        <button id="refreshBtn" class="btn-ghost btn-icon" title="Yenile">
+          <svg id="refreshIco" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="logoutBtn" class="btn-ghost">Cixis</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Login Stage -->
+    <section id="loginBox" class="login-stage">
+      <div id="loginCard" class="card login-card anim-in">
+        <div class="login-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e4e4e7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <h1 class="login-title">Admin giris</h1>
+        <p class="login-desc">Lisenziyalari idare etmek ucun sifreni yaz.</p>
+        <form id="loginForm">
+          <div class="pw-wrap" style="margin-bottom: 12px;">
+            <input id="pw" type="password" placeholder="Admin sifre" autocomplete="current-password" style="padding-right: 40px;" />
+            <button type="button" id="pwToggle" class="pw-toggle" title="Goster / gizlet">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <button id="loginBtn" type="submit" class="btn-primary" style="width:100%; height:40px;">Daxil ol</button>
+          <div id="loginMsg" class="err-text"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main App -->
+    <section id="appBox" class="hidden anim-in">
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-label">Cemi lisenziya</span>
+            <span class="stat-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M15 8l3 3"/></svg>
+            </span>
+          </div>
+          <div id="stTotal" class="stat-val">0</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-label">Aktiv</span>
+            <span class="stat-ico" style="color:var(--green)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+          </div>
+          <div id="stActive" class="stat-val c-green">0</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-label">Dayandirilib</span>
+            <span class="stat-ico" style="color:var(--red)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg>
+            </span>
+          </div>
+          <div id="stSuspended" class="stat-val c-red">0</div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-top">
+            <span class="stat-label">14 gune bitir</span>
+            <span class="stat-ico" style="color:var(--amber)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+          </div>
+          <div id="stSoon" class="stat-val c-amber">0</div>
+        </div>
+      </div>
+
+      <!-- Public Key Strip -->
+      <div class="card key-bar">
+        <div style="min-width: 0; flex: 1;">
+          <div class="key-meta">Public Key · Musteri SDK ucun</div>
+          <code id="pubKey" class="key-code">-</code>
+        </div>
+        <button id="copyPubBtn" class="btn-ghost btn-sm">
+          <svg id="copyPubIco" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyPubText">Kopyala</span>
+        </button>
+      </div>
+
+      <!-- Collapsible Create License Drawer -->
+      <div id="createDrawer" class="drawer">
+        <div class="drawer-inner">
+          <div class="card card-pad" style="margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <div>
+                <div style="font-size:15px; font-weight:600;">Yeni lisenziya acari yarat</div>
+                <div class="note">Ed25519 ile imzalanib bazaya yazilacaq.</div>
+              </div>
+              <button id="closeCreateBtn" class="btn-ghost btn-sm">Bagla</button>
+            </div>
+            <div class="grid-form">
+              <div class="field">
+                <label>Musteri / layihe adi</label>
+                <input id="clientName" placeholder="Mes: Demo Shop" />
+              </div>
+              <div class="field">
+                <label>Esas domen</label>
+                <input id="domain" placeholder="example.com" />
+              </div>
+              <div class="field">
+                <label>Elave hostlar (vergulle)</label>
+                <input id="allowedHosts" placeholder="www.example.com, 127.0.0.1" />
+              </div>
+              <div class="field">
+                <label>Webhook URL (isteye bagli)</label>
+                <input id="webhookUrl" placeholder="https://..." />
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px;">
+              <div class="field" style="width:120px;">
+                <label>Paket</label>
+                <input id="tier" value="PRO" placeholder="PRO" />
+              </div>
+              <div class="field" style="width:120px;">
+                <label>Gun (-1 = omurluk)</label>
+                <input id="days" type="number" value="30" />
+              </div>
+              <div class="field" style="flex:1; min-width:180px;">
+                <label>Qeyd</label>
+                <input id="notes" placeholder="Isteye bagli qeyd" />
+              </div>
+              <div class="field" style="align-self:flex-end;">
+                <button id="createBtn" class="btn-primary" style="height:38px; padding:0 18px;">Acar yarat</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Licenses Table Card -->
+      <div class="card" style="overflow:hidden;">
+        <div class="toolbar">
+          <div class="tabs" id="filterTabs">
+            <button class="tab active" data-filter="all">Hamisi</button>
+            <button class="tab" data-filter="active">Aktiv</button>
+            <button class="tab" data-filter="suspended">Dayandirilib</button>
+            <button class="tab" data-filter="expired">Bitib</button>
+          </div>
+          <div class="search-box">
+            <span class="search-ico">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </span>
+            <input id="searchInput" placeholder="Ad, domen ve ya IP axtar..." />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Musteri / Domen</th>
+                <th>Status</th>
+                <th>Bitir</th>
+                <th>Son heartbeat</th>
+                <th>Emeliyyat</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 style="font-size:16px; font-weight:600;">Lisenziyani redakte et</h3>
+          <div class="note">Host ve ya paket deyisende acar yeniden imzalanir.</div>
+        </div>
+        <button id="closeEditBtn" class="btn-ghost btn-icon" aria-label="Bagla">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="field" style="margin-bottom:12px;">
+        <label>Musteri adi</label>
+        <input id="editName" />
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Icazeli hostlar (vergulle)</label>
+        <input id="editHosts" />
+        <div class="note">Yeniden imzalandiqdan sonra musteri .env icindeki acari yenile.</div>
+      </div>
+      <div class="grid-form" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Paket</label>
+          <input id="editTier" />
+        </div>
+        <div class="field">
+          <label>Webhook URL</label>
+          <input id="editWebhook" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:18px;">
+        <label>Qeyd</label>
+        <textarea id="editNotes" rows="2"></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="cancelEditBtn" class="btn-ghost">Legv et</button>
+        <button id="saveEditBtn" class="btn-primary">Yadda saxla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let allLicenses = [];
+    let currentFilter = "all";
+    let editingId = null;
+    let toastTimer = null;
+
+    function toast(text, type = "info") {
+      const el = $("toast");
+      $("toastText").textContent = text;
+      el.className = "toast show" + (type === "err" ? " err" : type === "ok" ? " ok" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function initials(name) {
+      const parts = String(name || "?").trim().split(/\s+/);
+      return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase() || "?";
+    }
+
+    function relTime(iso) {
+      if (!iso) return "";
+      const sec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+      if (sec < 15) return "indice";
+      if (sec < 60) return sec + " san evvel";
+      const min = Math.floor(sec / 60);
+      if (min < 60) return min + " deq evvel";
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return hr + " saat evvel";
+      return Math.floor(hr / 24) + " gun evvel";
+    }
+
+    function isExpired(l) {
+      const ms = Date.parse(l.expiresAt);
+      return Number.isFinite(ms) && Date.now() > ms;
+    }
+
+    function renderTable() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const filtered = allLicenses.filter((l) => {
+        const exp = isExpired(l);
+        if (currentFilter === "active" && !(l.status === "ACTIVE" && !exp)) return false;
+        if (currentFilter === "suspended" && l.status === "ACTIVE") return false;
+        if (currentFilter === "expired" && !exp) return false;
+        if (!q) return true;
+        return (
+          String(l.clientName || "").toLowerCase().includes(q) ||
+          String(l.domain || "").toLowerCase().includes(q) ||
+          String(l.lastHeartbeatIp || "").toLowerCase().includes(q) ||
+          String(l.keyHashPrefix || "").toLowerCase().includes(q)
+        );
+      });
+
+      const tbody = $("rows");
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5">
+              <div class="empty">
+                <div class="empty-ico">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M15 8l3 3"/></svg>
+                </div>
+                <div class="empty-title">${allLicenses.length ? "Axtarisa uygun acar yoxdur" : "Hele lisenziya yaradilmayib"}</div>
+                <div class="empty-desc">${allLicenses.length ? "Filtri temizle ve ya basqa sozle axtar." : "Yuxaridaki Yeni acar duymesine basib ilk imzali acari yarat."}</div>
+                ${allLicenses.length ? "" : `<button class="btn-primary btn-sm" style="margin-top:6px;" onclick="toggleDrawer(true)">Ilk acari yarat</button>`}
+              </div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((l) => {
+        const exp = isExpired(l);
+        const statusTag = exp
+          ? `<span class="badge badge-warn">BITIB</span>`
+          : `<span class="badge ${l.status === "ACTIVE" ? "badge-on" : "badge-off"}">${l.status === "ACTIVE" ? "AKTIV" : "BAGLI"}</span>`;
+        const tamperBadge = Number(l.tamperAttempts || 0) > 0
+          ? ` <span class="badge badge-off" title="Bloklu/icazesiz cehd sayi">! ${Number(l.tamperAttempts)}</span>`
+          : "";
+        const hostsCount = Array.isArray(l.allowedHosts) ? l.allowedHosts.length : 1;
+        const expText = String(l.expiresAt || "").startsWith("2099") ? "Omurluk" : String(l.expiresAt || "").slice(0, 10);
+        const hb = l.lastHeartbeatAt
+          ? `<div class="hb-main">${esc(l.lastHeartbeatHost || l.domain)}</div><div class="hb-sub">${esc(l.lastHeartbeatIp)} · ${esc(relTime(l.lastHeartbeatAt))}</div>`
+          : `<div class="hb-sub">Gozlenilir...</div>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="avatar">${esc(initials(l.clientName))}</div>
+                <div style="min-width:0;">
+                  <div class="client-name">
+                    <span>${esc(l.clientName)}</span>
+                    <span class="tier-pill">${esc(l.tier)}</span>
+                  </div>
+                  <div class="client-sub">
+                    <span>${esc(l.domain)}</span>
+                    <span>· ${hostsCount} host</span>
+                    ${l.webhookUrl ? `<span>· webhook</span>` : ""}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>${statusTag}${tamperBadge}</td>
+            <td class="mono">${esc(expText)}</td>
+            <td>${hb}</td>
+            <td>
+              <div class="actions">
+                <button class="btn-ghost btn-sm" onclick="copyKeyById('${esc(l.id)}')">Acar</button>
+                <button class="btn-ghost btn-sm" onclick="openEdit('${esc(l.id)}')">Deyis</button>
+                <button class="btn-ghost btn-sm" onclick="toggle('${esc(l.id)}')">${l.status === "ACTIVE" ? "Dayandir" : "Ac"}</button>
+                <button class="btn-ghost btn-sm" onclick="extend('${esc(l.id)}')">+30g</button>
+                <button class="btn-danger btn-sm" onclick="del('${esc(l.id)}')">Sil</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleDrawer(force) {
+      const el = $("createDrawer");
+      const open = typeof force === "boolean" ? force : !el.classList.contains("open");
+      el.classList.toggle("open", open);
+      if (open) setTimeout(() => $("clientName").focus(), 160);
+    }
+
+    async function load(spin = false) {
+      if (spin) $("refreshIco").classList.add("spin");
+      try {
+        const r = await fetch("/api/admin/licenses", { credentials: "same-origin" });
+        if (r.status === 401) {
+          $("loginBox").classList.remove("hidden");
+          $("appBox").classList.add("hidden");
+          $("topActions").classList.add("hidden");
+          return;
+        }
+        const data = await r.json();
+        $("loginBox").classList.add("hidden");
+        $("appBox").classList.remove("hidden");
+        $("topActions").classList.remove("hidden");
+        $("pubKey").textContent = data.publicKeyHex || "";
+
+        const st = data.stats || {};
+        $("stTotal").textContent = st.total ?? 0;
+        $("stActive").textContent = st.active ?? 0;
+        $("stSuspended").textContent = st.suspended ?? 0;
+        $("stSoon").textContent = st.expiringSoon ?? 0;
+
+        allLicenses = data.licenses || [];
+        renderTable();
+      } finally {
+        if (spin) setTimeout(() => $("refreshIco").classList.remove("spin"), 350);
+      }
+    }
+
+    async function copyKeyById(id) {
+      const lic = allLicenses.find((x) => x.id === id);
+      if (!lic) return;
+      await navigator.clipboard.writeText(lic.key);
+      toast("Acar kopyalandi.", "ok");
+    }
+
+    function openEdit(id) {
+      const lic = allLicenses.find((x) => x.id === id);
+      if (!lic) return;
+      editingId = id;
+      $("editName").value = lic.clientName || "";
+      $("editHosts").value = (lic.allowedHosts || []).join(", ");
+      $("editTier").value = lic.tier || "PRO";
+      $("editWebhook").value = lic.webhookUrl || "";
+      $("editNotes").value = lic.notes || "";
+      $("editModal").classList.add("open");
+    }
+
+    function closeEdit() {
+      editingId = null;
+      $("editModal").classList.remove("open");
+    }
+
+    async function toggle(id) {
+      const r = await fetch("/api/admin/licenses/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "TOGGLE" }),
+      });
+      if (r.ok) toast("Status yenilendi.", "ok");
+      else toast("Yenilemek olmadi.", "err");
+      load();
+    }
+
+    async function extend(id) {
+      const r = await fetch("/api/admin/licenses/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "EXTEND", addDays: 30 }),
+      });
+      if (r.ok) toast("Muddet +30 gun uzadildi (yeni acar imzalandi).", "ok");
+      else toast("Uzatmaq olmadi.", "err");
+      load();
+    }
+
+    async function del(id) {
+      if (!confirm("Bu acari silmek isteyirsen?")) return;
+      const r = await fetch("/api/admin/licenses/" + id, { method: "DELETE" });
+      if (r.ok) toast("Acar silindi.", "ok");
+      else toast("Silmek olmadi.", "err");
+      load();
+    }
+
+    $("pwToggle").onclick = () => {
+      const input = $("pw");
+      input.type = input.type === "password" ? "text" : "password";
+    };
+
+    $("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      $("loginBtn").disabled = true;
+      $("loginBtn").textContent = "Yoxlanir...";
+      const r = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: $("pw").value }),
+      });
+      $("loginBtn").disabled = false;
+      $("loginBtn").textContent = "Daxil ol";
+
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        $("loginMsg").textContent = d.error || "Xeta oldu.";
+        $("loginCard").classList.remove("shake");
+        void $("loginCard").offsetWidth;
+        $("loginCard").classList.add("shake");
+        return;
+      }
+      $("loginMsg").textContent = "";
+      $("pw").value = "";
+      load();
+    };
+
+    $("logoutBtn").onclick = async () => {
+      await fetch("/api/admin/logout", { method: "POST" });
+      toggleDrawer(false);
+      load();
+    };
+
+    $("refreshBtn").onclick = () => load(true);
+    $("toggleCreateBtn").onclick = () => toggleDrawer();
+    $("closeCreateBtn").onclick = () => toggleDrawer(false);
+
+    $("copyPubBtn").onclick = async () => {
+      await navigator.clipboard.writeText($("pubKey").textContent);
+      $("copyPubText").textContent = "Kopyalandi";
+      toast("Public key kopyalandi.", "ok");
+      setTimeout(() => ($("copyPubText").textContent = "Kopyala"), 1800);
+    };
+
+    $("createBtn").onclick = async () => {
+      $("createBtn").disabled = true;
+      const r = await fetch("/api/admin/licenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientName: $("clientName").value,
+          domain: $("domain").value,
+          allowedHosts: $("allowedHosts").value,
+          webhookUrl: $("webhookUrl").value,
+          tier: $("tier").value || "PRO",
+          durationDays: Number($("days").value || 30),
+          notes: $("notes").value,
+        }),
+      });
+      $("createBtn").disabled = false;
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast(d.error || "Yaratmaq olmadi.", "err");
+        return;
+      }
+      $("clientName").value = "";
+      $("domain").value = "";
+      $("allowedHosts").value = "";
+      $("webhookUrl").value = "";
+      $("notes").value = "";
+      toggleDrawer(false);
+      toast("Acar yaradildi.", "ok");
+      load();
+    };
+
+    $("closeEditBtn").onclick = closeEdit;
+    $("cancelEditBtn").onclick = closeEdit;
+    $("editModal").onclick = (e) => {
+      if (e.target === $("editModal")) closeEdit();
+    };
+
+    $("saveEditBtn").onclick = async () => {
+      if (!editingId) return;
+      $("saveEditBtn").disabled = true;
+      const r = await fetch("/api/admin/licenses/" + editingId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "UPDATE",
+          clientName: $("editName").value,
+          allowedHosts: $("editHosts").value,
+          tier: $("editTier").value,
+          webhookUrl: $("editWebhook").value,
+          notes: $("editNotes").value,
+        }),
+      });
+      $("saveEditBtn").disabled = false;
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast(d.error || "Yadda saxlamaq olmadi.", "err");
+        return;
+      }
+      closeEdit();
+      toast(d.resigned ? "Yenilendi ve yeni acar imzalandi." : "Melumat yenilendi.", "ok");
+      load();
+    };
+
+    $("searchInput").oninput = renderTable;
+    $("filterTabs").onclick = (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      currentFilter = btn.dataset.filter;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTable();
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeEdit();
+        toggleDrawer(false);
+      }
+    });
+
+    load();
+    setInterval(() => {
+      if (!$("appBox").classList.contains("hidden")) load();
+    }, 30000);
+  </script>
+</body>
+</html>

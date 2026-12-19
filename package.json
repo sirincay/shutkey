@@ -1,0 +1,24 @@
+{
+  "name": "shutkey",
+  "version": "1.0.0",
+  "description": "Ed25519 esasli oz serverinde isleyen lisenziya, imzali lease, Telegram xeberdarliq ve uzaqdan dayandirma sistemi.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "shutkey": "./packages/cli/cli.js"
+  },
+  "exports": {
+    ".": "./packages/sdk/index.js",
+    "./sdk": "./packages/sdk/index.js",
+    "./core": "./packages/core/crypto.js"
+  },
+  "scripts": {
+    "hub": "node packages/hub/server.js",
+    "cli": "node packages/cli/cli.js",
+    "test": "node --test test/shutkey.test.js",
+    "example:shell": "node examples/client-shell/server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

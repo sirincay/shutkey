@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="shutkey banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="55%" stop-color="#0d1014" />
+      <stop offset="100%" stop-color="#090f0e" />
+    </linearGradient>
+    <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0" />
+      <stop offset="35%" stop-color="#10b981" stop-opacity="0.7" />
+      <stop offset="70%" stop-color="#e4e4e7" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="glow" cx="80%" cy="50%" r="40%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#27272a" />
+    </pattern>
+    <style>
+      .pulse-line {
+        stroke-dasharray: 120 980;
+        stroke-dashoffset: 1100;
+        animation: flow 4.2s linear infinite;
+      }
+      @keyframes flow {
+        to { stroke-dashoffset: 0; }
+      }
+      .ring-spin {
+        transform-origin: 990px 160px;
+        animation: spin 26s linear infinite;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      .ring-spin-rev {
+        transform-origin: 990px 160px;
+        animation: spinRev 18s linear infinite;
+      }
+      @keyframes spinRev {
+        to { transform: rotate(-360deg); }
+      }
+      .beat {
+        transform-origin: 990px 160px;
+        animation: beat 2.4s ease-in-out infinite;
+      }
+      @keyframes beat {
+        0%, 100% { transform: scale(1); opacity: 0.9; }
+        50% { transform: scale(1.12); opacity: 0.5; }
+      }
+      .title { font: 700 54px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -1.8px; }
+      .sub { font: 400 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      .mono { font: 500 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="320" rx="16" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="16" fill="url(#dots)" opacity="0.55" />
+  <rect width="1200" height="320" rx="16" fill="url(#glow)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="15.25" fill="none" stroke="#27272a" stroke-width="1.5" />
+
+  <!-- Subtle animated heartbeat trace across bottom -->
+  <path d="M0 264 L320 264 L348 264 L362 246 L378 282 L396 226 L414 274 L428 264 L1200 264" fill="none" stroke="#1f2937" stroke-width="1.5" />
+  <path class="pulse-line" d="M0 264 L320 264 L348 264 L362 246 L378 282 L396 226 L414 274 L428 264 L1200 264" fill="none" stroke="url(#lineGrad)" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Right architectural Ed25519 lock emblem -->
+  <g>
+    <circle class="ring-spin" cx="990" cy="160" r="88" fill="none" stroke="#27272a" stroke-width="1.2" stroke-dasharray="10 8" />
+    <circle class="ring-spin-rev" cx="990" cy="160" r="64" fill="none" stroke="#10b981" stroke-opacity="0.38" stroke-width="1.2" stroke-dasharray="4 10" />
+    <circle class="beat" cx="990" cy="160" r="42" fill="#0f241c" stroke="#10b981" stroke-opacity="0.6" stroke-width="1.2" />
+    <!-- Lock glyph -->
+    <rect x="976" y="156" width="28" height="22" rx="4" fill="none" stroke="#f4f4f5" stroke-width="2.2" />
+    <path d="M982 156 v-7 a8 8 0 0 1 16 0 v7" fill="none" stroke="#f4f4f5" stroke-width="2.2" stroke-linecap="round" />
+    <circle cx="990" cy="167" r="2.6" fill="#10b981" />
+  </g>
+
+  <!-- Left copy -->
+  <g transform="translate(68, 86)">
+    <rect x="0" y="0" width="206" height="28" rx="6" fill="#111618" stroke="#27272a" />
+    <circle cx="15" cy="14" r="3.5" fill="#10b981">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite" />
+    </circle>
+    <text x="27" y="18.5" fill="#a1a1aa" class="mono">ED25519 · ZERO-DEPS</text>
+
+    <text x="0" y="96" fill="#fafafa" class="title">shutkey</text>
+    <text x="0" y="132" fill="#a1a1aa" class="sub">Self-hosted Ed25519 licensing, signed short-lived leases,</text>
+    <text x="0" y="158" fill="#a1a1aa" class="sub">instant kill-switch, webhooks &amp; Telegram tamper alerts.</text>
+  </g>
+</svg>
