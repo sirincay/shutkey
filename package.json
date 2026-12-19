@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Ed25519 esasli oz serverinde isleyen lisenziya, imzali lease, Telegram xeberdarliq ve uzaqdan dayandirma sistemi.",
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "bin": {
     "shutkey": "./packages/cli/cli.js"
   },

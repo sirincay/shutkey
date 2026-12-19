@@ -16,7 +16,7 @@
   <a href="#express">Express SDK</a> &nbsp; · &nbsp;
   <a href="#api">API</a> &nbsp; · &nbsp;
   <a href="./SECURITY.md">Təhlükəsizlik</a> &nbsp; · &nbsp;
-  <a href="./LICENSE">MIT</a>
+  <a href="./LICENSE">AGPL-3.0</a>
 </p>
 
 ## Bütün müştərilər bir paneldə
@@ -122,4 +122,4 @@ Müştərinin adını, icazəli domenləri və ya paketi dəyişdikdə, eləcə 
 npm test
 ```
 
-[MIT lisenziyası](./LICENSE) · [Təhlükəsizlik qaydaları](./SECURITY.md)
+[AGPL-3.0 lisenziyası](./LICENSE) (istifadədə mənbə qeyd olunmalıdır: [github.com/sirincay/shutkey](https://github.com/sirincay/shutkey)) · [Təhlükəsizlik qaydaları](./SECURITY.md)

@@ -16,7 +16,7 @@
   <a href="#express">Express SDK</a> &nbsp; · &nbsp;
   <a href="#api-reference">API</a> &nbsp; · &nbsp;
   <a href="./SECURITY.md">Security</a> &nbsp; · &nbsp;
-  <a href="./LICENSE">MIT</a>
+  <a href="./LICENSE">AGPL-3.0</a>
 </p>
 
 ## One dashboard for every customer
@@ -207,4 +207,4 @@ shutkey/
 npm test
 ```
 
-[MIT License](./LICENSE) · [Security policy](./SECURITY.md)
+[AGPL-3.0 License](./LICENSE) (attribution required: [github.com/sirincay/shutkey](https://github.com/sirincay/shutkey)) · [Security policy](./SECURITY.md)
